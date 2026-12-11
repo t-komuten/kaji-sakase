@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>家事🌸咲かせ</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#f48fb1">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Hiragino Sans",sans-serif;background:#fff8f0;color:#3e2723;padding-bottom:76px}
+header{padding:16px;text-align:center}h1{margin:0;font-size:22px}
+.card{background:#fff;border-radius:16px;padding:16px;margin:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.task{display:flex;justify-content:space-between;align-items:center}
+.dirt2{opacity:.85;background:#fdf3e7}.dirt3{opacity:.7;background:#efe6da}
+button{border:0;border-radius:999px;padding:10px 16px;background:#f48fb1;color:#fff;font-size:15px}
+button.sub{background:#eee;color:#555}button:disabled{opacity:.5}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #eee}
+nav button{flex:1;background:none;color:#888;border-radius:0;padding:14px 0}
+nav button.on{color:#d81b60;font-weight:700}
+.flower{text-align:center;font-size:64px}.flowerName{white-space:nowrap;text-align:center;font-weight:700}
+input,select{width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin:6px 0}
+.chip{display:inline-block;margin:4px;padding:8px 12px;border-radius:999px;background:#fce4ec}
+.muted{color:#888;font-size:13px}.row{display:flex;gap:8px;align-items:center}
+</style></head><body>
+<header><h1>家事🌸咲かせ</h1><div id="who" class="muted"></div></header>
+<main id="app">読み込み中…</main>
+<nav id="tabs"></nav>
+<script>
+let S=null, tab="kaji", me=localStorage.getItem("member")||"", key=localStorage.getItem("familyKey")||"";
+const $=h=>{const d=document.createElement("div");d.innerHTML=h;return d};
+async function api(action,extra={}){
+  const url=window.KAJI_CONFIG.apiUrl;
+  if(!url){document.getElementById("app").innerHTML='<div class="card">API URLが未設定です。config.js にGASのURLを入れてください。</div>';throw 0}
+  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action,key,...extra})});
+  const j=await r.json();
+  if(j.error==="unauthorized"){key=prompt("家族用キーを入力")||"";localStorage.setItem("familyKey",key);return api(action,extra)}
+  S=j;render();
+}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function flowerEmoji(stage){return ["🌱","🌱","🌿","🌸","🌸","🌺"][stage]||"🌱"}
+function taskCards(){
+  const today=S.tasks.filter(t=>t.next_due<=S.today);
+  if(!today.length) return '<div class="card">今日の家事は全部終わり🎉</div>';
+  return today.flatMap(t=>{
+    const slots=t.slots.length?t.slots:[""];
+    return slots.map(slot=>{
+      const done=t.done_slots.find(d=>d.slot===slot);
+      return `<div class="card task dirt${t.dirt_stage}"><div><b>${esc(t.name)}${slot?"（"+esc(slot)+"）":""}</b>
+      <div class="muted">${esc(t.place)}・${t.points}pt${t.overdue_days?"・"+t.overdue_days+"日まってます":""}</div>
+      <div class="muted">${t.steps.map(esc).join(" → ")}</div></div>
+      ${done?`<span>${done.status==="done"?"完了✓":"スキップ"}</span>`:
+      `<div class="row"><button onclick="act('completeTask',{task_id:'${t.id}',slot:'${slot}',member_id:me})">完了</button>
+       <button class="sub" onclick="act('skipTask',{task_id:'${t.id}',slot:'${slot}',member_id:me})">スキップ</button></div>`}
+      </div>`});
+  }).join("");
+}
+async function act(a,extra){await api(a,extra)}
+function render(){
+  document.getElementById("who").innerHTML=me?esc(S.members.find(m=>m.id===me)?.name||"")+' <a href="#" onclick="me=\'\';localStorage.removeItem(\'member\');render();return false">変える</a>':"";
+  const tabs=[["kaji","家事"],["shop","買い物"],["set","設定"]];
+  document.getElementById("tabs").innerHTML=tabs.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';render()">${l}</button>`).join("");
+  const app=document.getElementById("app");
+  if(!me){app.innerHTML='<div class="card"><b>あなたは誰？</b>'+S.members.map(m=>`<p><button onclick="me='${m.id}';localStorage.setItem('member',me);render()">${esc(m.name)}</button></p>`).join("")+"</div>";return}
+  if(tab==="kaji"){
+    const later=S.tasks.filter(t=>t.next_due>S.today);
+    app.innerHTML=`<h2 style="margin:12px">今日の家事</h2>${taskCards()}
+    <div class="card"><div class="flowerName">${esc(S.flower.name)}</div><div class="flower">${flowerEmoji(S.flower.stage)}</div>
+    <div style="text-align:center">${S.flower.points} / ${S.flower.full}pt（段階${S.flower.stage}/5）</div></div>
+    ${S.prev_flower?`<div class="card" style="text-align:center">先月の${esc(S.prev_flower.name)}：${S.prev_flower.bloomed?"満開に咲きました！🌺":"蕾のまま（"+S.prev_flower.points+"pt）"}</div>`:""}
+    <div class="card"><b>記録</b>${S.members.map(m=>`<p>${esc(m.name)}：今月${m.month_points}pt／累計${m.total_points}pt</p>`).join("")}
+    ${S.recent_logs.map(l=>`<div class="muted">${esc(l.date)} ${esc(S.tasks.find(t=>t.id===l.task_id)?.name||"")} ${l.status==="done"?"+"+l.points+"pt":"スキップ"}</div>`).join("")}</div>
+    <div class="card"><b>明日以降</b>${later.map(t=>`<p>${esc(t.next_due)} ${esc(t.name)}</p>`).join("")||'<p class="muted">なし</p>'}</div>`;
+  }
+  if(tab==="shop"){
+    app.innerHTML=`<div class="card"><b>よく買うもの</b><br>${S.frequent_items.map(f=>`<span class="chip" onclick="act('addShoppingItem',{name:'${esc(f.name)}'})">${esc(f.name)}</span>`).join("")||'<span class="muted">設定で登録できます</span>'}</div>
+    <div class="card"><b>買い物リスト</b>${S.shopping_items.map(i=>`<p><label><input type="checkbox" style="width:auto" ${i.purchased?"checked":""} onchange="act('toggleShoppingItem',{item_id:'${i.id}'})"> ${esc(i.name)}</label>
+    <button class="sub" onclick="act('deleteShoppingItem',{item_id:'${i.id}'})">削除</button></p>`).join("")}
+    <div class="row"><input id="newItem" placeholder="買うもの"><button onclick="act('addShoppingItem',{name:document.getElementById('newItem').value})">追加</button></div>
+    ${S.shopping_trip?`<p>買い物中：${S.shopping_trip.bought}/${S.shopping_trip.total}点</p>`:
+      `<p><button ${S.shopping_items.length?"":"disabled"} onclick="act('startShoppingTrip',{})">買い物に行く</button></p>`}</div>
+    <div class="card"><b>買ったものの記録</b>${S.recent_trips.map(t=>`<p class="muted">${esc(t.date)} ${esc(t.items)}</p>`).join("")}</div>`;
+  }
+  if(tab==="set"){
+    app.innerHTML=`<div class="card"><b>家事一覧</b>${S.tasks.map(t=>`<p>${esc(t.name)} <span class="muted">${t.points}pt・次回${esc(t.next_due)}</span>
+    <button class="sub" onclick="if(confirm('外しますか？'))act('archiveTask',{task_id:'${t.id}'})">外す</button></p>`).join("")}
+    <input id="tn" placeholder="家事の名前"><input id="tp" type="number" value="10" placeholder="ポイント">
+    <select id="tc"><option value="daily">毎日</option><option value="weekday">曜日指定</option><option value="interval">日数周期</option><option value="nth_weekday">第○曜日</option><option value="once">単発</option></select>
+    <input id="tv" placeholder="周期値（例 2,5 / 7 / 4:1,3）"><input id="ts" placeholder="時間帯（例 朝,昼,夜）">
+    <button onclick="act('addTask',{name:tn.value,points:+tp.value,cycle_type:tc.value,cycle_value:tv.value,slots:ts.value})">家事を追加</button></div>
+    <div class="card"><b>よく買うもの</b>${S.frequent_items.map(f=>`<p>${esc(f.name)} <button class="sub" onclick="act('deleteFrequentItem',{item_id:'${f.id}'})">削除</button></p>`).join("")}
+    <div class="row"><input id="fn" placeholder="品名"><button onclick="act('addFrequentItem',{name:fn.value})">登録</button></div></div>`;
+  }
+}
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+api("getState");
+</script></body></html>
