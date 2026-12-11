@@ -223,7 +223,7 @@ function render(){
         <button onclick="addItem()">追加</button></div>
         ${S.shopping_trip?"":`<p style="text-align:center;margin:16px 0 4px">
           <button ${S.shopping_items.length?"":"disabled"} onclick="act('startShoppingTrip',{},'家事に「買い物」を追加したよ🛒')">🛒 買い物に行く</button>
-          <div class="muted" style="text-align:center;margin-top:6px">確定すると家事タブに「買い物」（+20pt）が増えるよ</div></p>`}
+          <div class="muted" style="text-align:center;margin-top:6px">確定すると家事タブに「買い物」（+300pt）が増えるよ</div></p>`}
       </div>
       ${S.recent_trips&&S.recent_trips.length?`<h2>買ったものの記録</h2>
       <div class="card">${S.recent_trips.map(t=>`<div class="log"><span class="d">${fmtDate(t.date)}</span>
