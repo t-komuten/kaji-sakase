@@ -2,94 +2,281 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>家事🌸咲かせ</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#f48fb1">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#f9c5d5">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Hiragino Sans",sans-serif;background:#fff8f0;color:#3e2723;padding-bottom:76px}
-header{padding:16px;text-align:center}h1{margin:0;font-size:22px}
-.card{background:#fff;border-radius:16px;padding:16px;margin:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
-.task{display:flex;justify-content:space-between;align-items:center}
-.dirt2{opacity:.85;background:#fdf3e7}.dirt3{opacity:.7;background:#efe6da}
-button{border:0;border-radius:999px;padding:10px 16px;background:#f48fb1;color:#fff;font-size:15px}
-button.sub{background:#eee;color:#555}button:disabled{opacity:.5}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #eee}
-nav button{flex:1;background:none;color:#888;border-radius:0;padding:14px 0}
-nav button.on{color:#d81b60;font-weight:700}
-.flower{text-align:center;font-size:64px}.flowerName{white-space:nowrap;text-align:center;font-weight:700}
-input,select{width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin:6px 0}
-.chip{display:inline-block;margin:4px;padding:8px 12px;border-radius:999px;background:#fce4ec}
-.muted{color:#888;font-size:13px}.row{display:flex;gap:8px;align-items:center}
+:root{--pink:#e86a92;--pink2:#f9c5d5;--cream:#fff8f1;--ink:#5a3d3d;--muted:#a08080;--card:#ffffff;--line:#f3e2e2;--green:#7fb069}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",-apple-system,sans-serif;background:linear-gradient(180deg,#fff1f4 0%,var(--cream) 260px);color:var(--ink);padding-bottom:92px}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px}
+header{padding:22px 0 6px;text-align:center}
+h1{margin:0;font-size:26px;letter-spacing:.04em}
+h2{font-size:17px;margin:22px 4px 10px;display:flex;align-items:center;gap:8px}
+h2 .sub{font-size:12px;color:var(--muted);font-weight:400}
+.who{margin-top:6px;font-size:14px;color:var(--muted)}
+.who b{color:var(--pink);font-size:16px}
+.who a{color:var(--muted);font-size:12px;margin-left:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;margin:0 0 14px;box-shadow:0 6px 20px rgba(232,106,146,.08)}
+.task{display:flex;gap:14px;align-items:center}
+.task .icon{flex:0 0 56px;height:56px;border-radius:18px;background:#fff1f4;display:flex;align-items:center;justify-content:center;font-size:28px}
+.task.dirt2{background:#fdf6ec}.task.dirt2 .icon{background:#f7ead2}
+.task.dirt3{background:#f4ece2}.task.dirt3 .icon{background:#e9dcc8;filter:saturate(.6)}
+.task .body{flex:1;min-width:0}
+.task .name{font-weight:700;font-size:16px}
+.slot{display:inline-block;background:var(--pink2);color:#8a2f4f;border-radius:999px;padding:1px 9px;font-size:12px;margin-left:6px;vertical-align:2px}
+.meta{color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.5}
+.steps{color:#b08d8d;font-size:12.5px;margin-top:4px;line-height:1.6}
+.acts{display:flex;flex-direction:column;gap:7px;flex:0 0 auto}
+button{border:0;border-radius:999px;padding:10px 18px;background:linear-gradient(135deg,#f28bab,var(--pink));color:#fff;font-size:14.5px;font-weight:700;box-shadow:0 4px 12px rgba(232,106,146,.3);cursor:pointer;font-family:inherit}
+button:active{transform:scale(.97)}
+button.sub{background:#f6ecec;color:#9a7b7b;box-shadow:none;font-weight:400;padding:8px 14px;font-size:13px}
+button:disabled{opacity:.45;box-shadow:none}
+.doneMark{color:var(--green);font-weight:700;font-size:14px;white-space:nowrap}
+.skipMark{color:var(--muted);font-size:13px;white-space:nowrap}
+.empty{text-align:center;padding:26px 18px;color:var(--muted)}
+.empty .big{font-size:40px;display:block;margin-bottom:8px}
+.flowerCard{text-align:center;padding:24px 18px 20px;background:linear-gradient(180deg,#ffffff,#fff5f7)}
+.flowerName{white-space:nowrap;font-weight:700;font-size:19px}
+.flowerSub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.flower{font-size:104px;line-height:1.25;margin:6px 0 2px;filter:drop-shadow(0 8px 14px rgba(232,106,146,.25))}
+.bar{height:12px;background:#fbe7ee;border-radius:999px;overflow:hidden;margin:12px 8px 8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#f9c5d5,var(--pink));border-radius:999px;transition:width .6s}
+.pts{font-size:14px}.pts b{color:var(--pink);font-size:17px}
+.prev{text-align:center;color:#8a6d6d}
+.rank{display:flex;align-items:center;gap:12px;padding:9px 2px;border-bottom:1px dashed var(--line)}
+.rank:last-child{border-bottom:0}
+.rank .medal{font-size:20px;width:30px;text-align:center}
+.rank .nm{flex:1;font-weight:700}
+.rank .pt{color:var(--muted);font-size:13px;text-align:right}
+.rank .pt b{color:var(--pink);font-size:15px}
+.log{color:var(--muted);font-size:13px;padding:5px 2px;display:flex;gap:8px}
+.log .d{flex:0 0 86px}.log .p{margin-left:auto;color:var(--green);font-weight:700}
+.later{display:flex;gap:12px;padding:9px 2px;border-bottom:1px dashed var(--line);align-items:center}
+.later:last-child{border-bottom:0}
+.later .date{flex:0 0 92px;color:var(--muted);font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav button{flex:1;background:none;color:#c4a3a3;box-shadow:none;border-radius:0;padding:10px 0 12px;font-size:13px;font-weight:400}
+nav button .ic{display:block;font-size:22px;margin-bottom:2px}
+nav button.on{color:var(--pink);font-weight:700}
+input,select,textarea{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;margin:5px 0 10px;font-size:15px;font-family:inherit;background:#fffdfb;color:var(--ink)}
+label.f{font-size:12.5px;color:var(--muted);display:block;margin-top:4px}
+.chip{display:inline-block;margin:4px 4px 4px 0;padding:9px 15px;border-radius:999px;background:#fce4ec;color:#8a2f4f;font-size:14px;cursor:pointer;border:1px solid #f9c5d5}
+.chip:active{transform:scale(.96)}
+.chip.added{background:#f0e9e9;color:#b5a3a3;border-color:#eee}
+.shopItem{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px dashed var(--line)}
+.shopItem:last-of-type{border-bottom:0}
+.shopItem input[type=checkbox]{width:24px;height:24px;accent-color:var(--pink);margin:0;flex:0 0 auto}
+.shopItem .nm{flex:1;font-size:15.5px}
+.shopItem.bought .nm{color:#c4b3b3;text-decoration:line-through}
+.row{display:flex;gap:9px;align-items:center}.row input{flex:1;margin:5px 0}
+.memberBtn{display:block;width:100%;margin:10px 0;padding:16px;font-size:17px;background:#fff;border:2px solid var(--pink2);color:var(--ink);box-shadow:0 4px 14px rgba(232,106,146,.1)}
+.setItem{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px dashed var(--line)}
+.setItem:last-of-type{border-bottom:0}
+.setItem .nm{flex:1}.setItem .nm b{display:block;font-size:15px}
+.muted{color:var(--muted);font-size:12.5px}
+.tripBanner{background:linear-gradient(135deg,#fff1f4,#fce4ec);text-align:center}
+.tripBanner .big{font-size:20px;font-weight:700;color:var(--pink)}
+#toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(16px);background:#5a3d3d;color:#fff;padding:11px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:20;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.loading{text-align:center;padding:70px 0;color:var(--muted);font-size:15px}
+.loading .big{font-size:52px;display:block;margin-bottom:12px;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 </style></head><body>
-<header><h1>家事🌸咲かせ</h1><div id="who" class="muted"></div></header>
-<main id="app">読み込み中…</main>
-<nav id="tabs"></nav>
+<div class="wrap">
+<header><h1>家事🌸咲かせ</h1><div id="who" class="who"></div></header>
+<main id="app"><div class="loading"><span class="big">🌱</span>読み込み中…</div></main>
+</div>
+<nav id="tabs"></nav><div id="toast"></div>
 <script>
-let S=null, tab="kaji", me=localStorage.getItem("member")||"", key=localStorage.getItem("familyKey")||"";
-const $=h=>{const d=document.createElement("div");d.innerHTML=h;return d};
+let S=null, tab="kaji", me=localStorage.getItem("member")||"", key=localStorage.getItem("familyKey")||"", editing=null, busy=false;
+const DIRT=["","✨","💨","🕸️"], DIRT_LABEL=["","きれい","ちょっと汚れてる","だいぶ汚れてる"];
+const CYCLE_LABEL={daily:"毎日",weekday:"曜日指定",interval:"日数周期",nth_weekday:"第○曜日",once:"単発"};
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
 async function api(action,extra={}){
-  const url=window.KAJI_CONFIG.apiUrl;
-  if(!url){document.getElementById("app").innerHTML='<div class="card">API URLが未設定です。config.js にGASのURLを入れてください。</div>';throw 0}
+  const url=window.KAJI_CONFIG&&window.KAJI_CONFIG.apiUrl;
+  if(!url){document.getElementById("app").innerHTML='<div class="card empty">API URLが未設定です。config.js にGASのURLを入れてください。</div>';throw 0}
   const r=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action,key,...extra})});
   const j=await r.json();
-  if(j.error==="unauthorized"){key=prompt("家族用キーを入力")||"";localStorage.setItem("familyKey",key);return api(action,extra)}
+  if(j.error==="unauthorized"){key=prompt("家族用キーを入力してください")||"";localStorage.setItem("familyKey",key);return api(action,extra)}
+  if(j.error){toast("うまくいかなかったみたい…");return}
   S=j;render();
 }
-function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function flowerEmoji(stage){return ["🌱","🌱","🌿","🌸","🌸","🌺"][stage]||"🌱"}
+async function act(a,extra,msg){
+  if(busy)return; busy=true;
+  try{await api(a,extra); if(msg)toast(msg)}catch(e){toast("通信できなかったみたい…")}
+  busy=false;
+}
+function flowerEmoji(stage){return ["🌱","🌱","🌿","🌷","🌸","🌺"][stage]||"🌱"}
+function memberName(id){return S.members.find(m=>m.id===id)?.name||""}
+function taskName(id){return S.tasks.find(t=>t.id===id)?.name||"家事"}
+function fmtDate(s){const p=String(s).slice(0,10).split("-");return p.length===3?`${+p[1]}/${+p[2]}`:esc(s)}
+
 function taskCards(){
-  const today=S.tasks.filter(t=>t.next_due<=S.today);
-  if(!today.length) return '<div class="card">今日の家事は全部終わり🎉</div>';
+  const today=S.tasks.filter(t=>String(t.next_due).slice(0,10)<=S.today);
+  if(!today.length) return '<div class="card empty"><span class="big">🎉</span>今日の家事は全部終わり！<br>おつかれさま🌸</div>';
   return today.flatMap(t=>{
-    const slots=t.slots.length?t.slots:[""];
+    const slots=(t.slots&&t.slots.length)?t.slots:[""];
     return slots.map(slot=>{
-      const done=t.done_slots.find(d=>d.slot===slot);
-      return `<div class="card task dirt${t.dirt_stage}"><div><b>${esc(t.name)}${slot?"（"+esc(slot)+"）":""}</b>
-      <div class="muted">${esc(t.place)}・${t.points}pt${t.overdue_days?"・"+t.overdue_days+"日まってます":""}</div>
-      <div class="muted">${t.steps.map(esc).join(" → ")}</div></div>
-      ${done?`<span>${done.status==="done"?"完了✓":"スキップ"}</span>`:
-      `<div class="row"><button onclick="act('completeTask',{task_id:'${t.id}',slot:'${slot}',member_id:me})">完了</button>
-       <button class="sub" onclick="act('skipTask',{task_id:'${t.id}',slot:'${slot}',member_id:me})">スキップ</button></div>`}
+      const done=(t.done_slots||[]).find(d=>d.slot===slot);
+      return `<div class="card task dirt${t.dirt_stage||1}">
+        <div class="icon">${DIRT[t.dirt_stage||1]}</div>
+        <div class="body">
+          <div class="name">${esc(t.name)}${slot?`<span class="slot">${esc(slot)}</span>`:""}</div>
+          <div class="meta">${t.place?esc(t.place)+"・":""}${t.points}pt・${DIRT_LABEL[t.dirt_stage||1]}${t.overdue_days?"・"+t.overdue_days+"日まってます":""}</div>
+          ${t.steps&&t.steps.length?`<div class="steps">${t.steps.map(esc).join(" → ")}</div>`:""}
+          ${t.tools?`<div class="steps">🧺 ${esc(t.tools)}</div>`:""}
+        </div>
+        ${done?`<span class="${done.status==="done"?"doneMark":"skipMark"}">${done.status==="done"?"完了 ✓":"スキップ"}</span>`
+        :`<div class="acts">
+            <button onclick="act('completeTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'おつかれさま！+${t.points}pt 🌸')">完了</button>
+            <button class="sub" onclick="act('skipTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'スキップしたよ')">スキップ</button>
+          </div>`}
       </div>`});
   }).join("");
 }
-async function act(a,extra){await api(a,extra)}
+
+function flowerCard(){
+  const f=S.flower, pct=Math.min(100,Math.round(f.points/f.full*100));
+  const stageLabel=["","芽が出たよ","ふくらむ蕾","つぼみが開いてきた","もうすぐ満開","満開！"][f.stage]||"";
+  return `<div class="card flowerCard">
+    <div class="flowerName">${esc(f.name)}</div>
+    <div class="flowerSub">今月の花・${stageLabel}（段階${f.stage}/5）</div>
+    <div class="flower">${flowerEmoji(f.stage)}</div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="pts"><b>${f.points}</b> / ${f.full}pt${f.points>=f.full?"　満開おめでとう🎉":"　あと"+(f.full-f.points)+"ptで満開"}</div>
+  </div>
+  ${S.prev_flower?`<div class="card prev">先月（${esc(S.prev_flower.name)}）の花<br>
+    <span style="font-size:44px">${flowerEmoji(S.prev_flower.stage)}</span><br>
+    ${S.prev_flower.bloomed?"満開に咲きました！🌺":"蕾のままでした（"+S.prev_flower.points+"pt）"}</div>`:""}`;
+}
+
+function recordsCard(){
+  const ranked=[...S.members].sort((a,b)=>b.month_points-a.month_points);
+  const medals=["🥇","🥈","🥉","🌸"];
+  return `<h2>記録 <span class="sub">家族のポイント</span></h2>
+  <div class="card">
+    ${ranked.map((m,i)=>`<div class="rank"><span class="medal">${medals[i]||"🌸"}</span>
+      <span class="nm">${esc(m.name)}</span>
+      <span class="pt">今月 <b>${m.month_points}pt</b><br>累計 ${m.total_points}pt</span></div>`).join("")}
+  </div>
+  ${S.recent_logs&&S.recent_logs.length?`<div class="card">
+    ${S.recent_logs.slice(0,12).map(l=>`<div class="log"><span class="d">${fmtDate(l.date)}</span>
+      <span>${esc(memberName(l.member_id))}・${esc(taskName(l.task_id))}${l.slot?"（"+esc(l.slot)+"）":""}</span>
+      <span class="p">${l.status==="done"?"+"+l.points+"pt":"スキップ"}</span></div>`).join("")}
+  </div>`:""}`;
+}
+
 function render(){
-  document.getElementById("who").innerHTML=me?esc(S.members.find(m=>m.id===me)?.name||"")+' <a href="#" onclick="me=\'\';localStorage.removeItem(\'member\');render();return false">変える</a>':"";
-  const tabs=[["kaji","家事"],["shop","買い物"],["set","設定"]];
-  document.getElementById("tabs").innerHTML=tabs.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';render()">${l}</button>`).join("");
+  if(!S)return;
+  document.getElementById("who").innerHTML=me&&memberName(me)
+    ?`<b>${esc(memberName(me))}</b> さん<a href="#" onclick="me='';localStorage.removeItem('member');render();return false">変える</a>`:"";
+  const tabs=[["kaji","🧹","家事"],["shop","🛒","買い物"],["set","⚙️","設定"]];
+  document.getElementById("tabs").innerHTML=tabs.map(([k,ic,l])=>
+    `<button class="${tab===k?"on":""}" onclick="tab='${k}';editing=null;render()"><span class="ic">${ic}</span>${l}</button>`).join("");
   const app=document.getElementById("app");
-  if(!me){app.innerHTML='<div class="card"><b>あなたは誰？</b>'+S.members.map(m=>`<p><button onclick="me='${m.id}';localStorage.setItem('member',me);render()">${esc(m.name)}</button></p>`).join("")+"</div>";return}
+
+  if(!me){
+    app.innerHTML=`<div class="card" style="text-align:center;padding:28px 20px">
+      <div style="font-size:52px">🌸</div><h2 style="justify-content:center;margin:8px 0 4px">あなたは誰？</h2>
+      <p class="muted">自分の名前を選んでね</p>
+      ${S.members.map(m=>`<button class="memberBtn" onclick="me='${m.id}';localStorage.setItem('member',me);render()">${esc(m.name)}</button>`).join("")}
+    </div>${flowerCard()}`;
+    return;
+  }
+
   if(tab==="kaji"){
-    const later=S.tasks.filter(t=>t.next_due>S.today);
-    app.innerHTML=`<h2 style="margin:12px">今日の家事</h2>${taskCards()}
-    <div class="card"><div class="flowerName">${esc(S.flower.name)}</div><div class="flower">${flowerEmoji(S.flower.stage)}</div>
-    <div style="text-align:center">${S.flower.points} / ${S.flower.full}pt（段階${S.flower.stage}/5）</div></div>
-    ${S.prev_flower?`<div class="card" style="text-align:center">先月の${esc(S.prev_flower.name)}：${S.prev_flower.bloomed?"満開に咲きました！🌺":"蕾のまま（"+S.prev_flower.points+"pt）"}</div>`:""}
-    <div class="card"><b>記録</b>${S.members.map(m=>`<p>${esc(m.name)}：今月${m.month_points}pt／累計${m.total_points}pt</p>`).join("")}
-    ${S.recent_logs.map(l=>`<div class="muted">${esc(l.date)} ${esc(S.tasks.find(t=>t.id===l.task_id)?.name||"")} ${l.status==="done"?"+"+l.points+"pt":"スキップ"}</div>`).join("")}</div>
-    <div class="card"><b>明日以降</b>${later.map(t=>`<p>${esc(t.next_due)} ${esc(t.name)}</p>`).join("")||'<p class="muted">なし</p>'}</div>`;
+    const later=S.tasks.filter(t=>String(t.next_due).slice(0,10)>S.today)
+      .sort((a,b)=>String(a.next_due).localeCompare(String(b.next_due)));
+    app.innerHTML=`
+      <h2>今日の家事 <span class="sub">${fmtDate(S.today)}</span></h2>
+      ${taskCards()}
+      ${flowerCard()}
+      ${recordsCard()}
+      <h2>明日以降</h2>
+      <div class="card">${later.length?later.map(t=>`<div class="later">
+        <span class="date">${fmtDate(t.next_due)}</span><span>${esc(t.name)}${t.slots&&t.slots.length?`<span class="slot">${t.slots.map(esc).join("・")}</span>`:""}</span>
+        <span class="muted" style="margin-left:auto">${t.points}pt</span></div>`).join("")
+        :'<p class="muted" style="text-align:center;margin:6px">予定なし🌿</p>'}</div>`;
   }
+
   if(tab==="shop"){
-    app.innerHTML=`<div class="card"><b>よく買うもの</b><br>${S.frequent_items.map(f=>`<span class="chip" onclick="act('addShoppingItem',{name:'${esc(f.name)}'})">${esc(f.name)}</span>`).join("")||'<span class="muted">設定で登録できます</span>'}</div>
-    <div class="card"><b>買い物リスト</b>${S.shopping_items.map(i=>`<p><label><input type="checkbox" style="width:auto" ${i.purchased?"checked":""} onchange="act('toggleShoppingItem',{item_id:'${i.id}'})"> ${esc(i.name)}</label>
-    <button class="sub" onclick="act('deleteShoppingItem',{item_id:'${i.id}'})">削除</button></p>`).join("")}
-    <div class="row"><input id="newItem" placeholder="買うもの"><button onclick="act('addShoppingItem',{name:document.getElementById('newItem').value})">追加</button></div>
-    ${S.shopping_trip?`<p>買い物中：${S.shopping_trip.bought}/${S.shopping_trip.total}点</p>`:
-      `<p><button ${S.shopping_items.length?"":"disabled"} onclick="act('startShoppingTrip',{})">買い物に行く</button></p>`}</div>
-    <div class="card"><b>買ったものの記録</b>${S.recent_trips.map(t=>`<p class="muted">${esc(t.date)} ${esc(t.items)}</p>`).join("")}</div>`;
+    const inList=new Set(S.shopping_items.map(i=>i.name));
+    app.innerHTML=`
+      ${S.shopping_trip?`<div class="card tripBanner"><div class="big">🛒 買い物中</div>
+        <div class="muted">買えたもの ${S.shopping_trip.bought} / ${S.shopping_trip.total}点<br>家事タブの「買い物」を完了すると終わるよ</div></div>`:""}
+      <h2>よく買うもの <span class="sub">タップでリストへ</span></h2>
+      <div class="card">${S.frequent_items.length
+        ?S.frequent_items.map(f=>inList.has(f.name)
+          ?`<span class="chip added">${esc(f.name)} ✓追加済み</span>`
+          :`<span class="chip" onclick="act('addShoppingItem',{name:'${esc(f.name)}',memo:'${esc(f.memo||"")}'},'リストに入れたよ')">${esc(f.name)}</span>`).join("")
+        :'<span class="muted">設定タブで登録できるよ</span>'}</div>
+      <h2>買い物リスト</h2>
+      <div class="card">
+        ${S.shopping_items.length?S.shopping_items.map(i=>`<div class="shopItem ${i.purchased?"bought":""}">
+          <input type="checkbox" ${i.purchased?"checked":""} onchange="act('toggleShoppingItem',{item_id:'${i.id}'})">
+          <span class="nm">${esc(i.name)}${i.memo?`<span class="muted">（${esc(i.memo)}）</span>`:""}</span>
+          <button class="sub" onclick="act('deleteShoppingItem',{item_id:'${i.id}'})">削除</button></div>`).join("")
+          :'<p class="muted" style="text-align:center;margin:8px">リストは空っぽ🧺</p>'}
+        <div class="row"><input id="newItem" placeholder="買うものを入力" onkeydown="if(event.key==='Enter')addItem()">
+        <button onclick="addItem()">追加</button></div>
+        ${S.shopping_trip?"":`<p style="text-align:center;margin:16px 0 4px">
+          <button ${S.shopping_items.length?"":"disabled"} onclick="act('startShoppingTrip',{},'家事に「買い物」を追加したよ🛒')">🛒 買い物に行く</button>
+          <div class="muted" style="text-align:center;margin-top:6px">確定すると家事タブに「買い物」（+20pt）が増えるよ</div></p>`}
+      </div>
+      ${S.recent_trips&&S.recent_trips.length?`<h2>買ったものの記録</h2>
+      <div class="card">${S.recent_trips.map(t=>`<div class="log"><span class="d">${fmtDate(t.date)}</span>
+        <span>${esc(memberName(t.member_id))}：${esc(t.items)}</span></div>`).join("")}</div>`:""}`;
   }
+
   if(tab==="set"){
-    app.innerHTML=`<div class="card"><b>家事一覧</b>${S.tasks.map(t=>`<p>${esc(t.name)} <span class="muted">${t.points}pt・次回${esc(t.next_due)}</span>
-    <button class="sub" onclick="if(confirm('外しますか？'))act('archiveTask',{task_id:'${t.id}'})">外す</button></p>`).join("")}
-    <input id="tn" placeholder="家事の名前"><input id="tp" type="number" value="10" placeholder="ポイント">
-    <select id="tc"><option value="daily">毎日</option><option value="weekday">曜日指定</option><option value="interval">日数周期</option><option value="nth_weekday">第○曜日</option><option value="once">単発</option></select>
-    <input id="tv" placeholder="周期値（例 2,5 / 7 / 4:1,3）"><input id="ts" placeholder="時間帯（例 朝,昼,夜）">
-    <button onclick="act('addTask',{name:tn.value,points:+tp.value,cycle_type:tc.value,cycle_value:tv.value,slots:ts.value})">家事を追加</button></div>
-    <div class="card"><b>よく買うもの</b>${S.frequent_items.map(f=>`<p>${esc(f.name)} <button class="sub" onclick="act('deleteFrequentItem',{item_id:'${f.id}'})">削除</button></p>`).join("")}
-    <div class="row"><input id="fn" placeholder="品名"><button onclick="act('addFrequentItem',{name:fn.value})">登録</button></div></div>`;
+    const e=editing?S.tasks.find(t=>t.id===editing):null;
+    app.innerHTML=`
+      <h2>家事一覧 <span class="sub">登録・編集</span></h2>
+      <div class="card">
+        ${S.tasks.map(t=>`<div class="setItem"><div class="nm"><b>${esc(t.name)}</b>
+          <span class="muted">${CYCLE_LABEL[t.cycle_type]||esc(t.cycle_type)}${t.cycle_value?"（"+esc(t.cycle_value)+"）":""}${t.slots&&t.slots.length?"・1日"+t.slots.length+"回（"+t.slots.map(esc).join("・")+"）":""}・${t.points}pt・次回${fmtDate(t.next_due)}</span></div>
+          <button class="sub" onclick="editing='${t.id}';render();window.scrollTo(0,document.body.scrollHeight)">編集</button>
+          <button class="sub" onclick="if(confirm('「${esc(t.name)}」を外しますか？'))act('archiveTask',{task_id:'${t.id}'},'外したよ')">外す</button></div>`).join("")}
+      </div>
+      <h2>${e?"家事を編集":"家事を追加"}</h2>
+      <div class="card">
+        <label class="f">名前</label><input id="tn" placeholder="例：お風呂掃除" value="${e?esc(e.name):""}">
+        <label class="f">場所</label><input id="tpl" placeholder="例：お風呂" value="${e?esc(e.place||""):""}">
+        <label class="f">ポイント</label><input id="tp" type="number" value="${e?e.points:10}">
+        <label class="f">周期</label>
+        <select id="tc">${Object.entries(CYCLE_LABEL).map(([v,l])=>`<option value="${v}" ${e&&e.cycle_type===v?"selected":""}>${l}</option>`).join("")}</select>
+        <label class="f">周期の値（曜日は 0=日〜6=土 をカンマ区切り／日数は数字／第○曜日は 4:1,3 の形）</label>
+        <input id="tv" placeholder="例：2,5（火・金）／7／4:1,3（第1・3木）" value="${e?esc(e.cycle_value||""):""}">
+        <label class="f">時間帯（1日に複数回ならカンマ区切り）</label>
+        <input id="ts" placeholder="例：朝,昼,夜" value="${e&&e.slots?esc(e.slots.join(",")):""}">
+        <label class="f">手順（| で区切ると最大5つ）</label>
+        <input id="tst" placeholder="例：湯船を洗う|床をこする|流す" value="${e&&e.steps?esc(e.steps.join("|")):""}">
+        <label class="f">道具の保管場所</label><input id="tto" placeholder="例：洗面台の下" value="${e?esc(e.tools||""):""}">
+        <div class="row" style="margin-top:8px">
+          <button onclick="saveTask()">${e?"保存する":"家事を追加"}</button>
+          ${e?`<button class="sub" onclick="editing=null;render()">やめる</button>`:""}
+        </div>
+      </div>
+      <h2>よく買うもの <span class="sub">買い物でタップ追加</span></h2>
+      <div class="card">
+        ${S.frequent_items.map(f=>`<div class="setItem"><div class="nm"><b>${esc(f.name)}</b>
+          ${f.memo?`<span class="muted">${esc(f.memo)}</span>`:""}</div>
+          <button class="sub" onclick="act('deleteFrequentItem',{item_id:'${f.id}'},'消したよ')">削除</button></div>`).join("")||'<p class="muted">まだ登録なし</p>'}
+        <div class="row"><input id="fn" placeholder="品名（例：牛乳）"><input id="fm" placeholder="メモ" style="flex:0 0 110px">
+        <button onclick="if(fn.value)act('addFrequentItem',{name:fn.value,memo:fm.value},'登録したよ')">登録</button></div>
+      </div>`;
   }
 }
+function addItem(){const v=document.getElementById("newItem").value.trim();if(v)act("addShoppingItem",{name:v},"リストに入れたよ")}
+function saveTask(){
+  const data={name:tn.value.trim(),place:tpl.value,points:+tp.value||10,cycle_type:tc.value,
+    cycle_value:tv.value.trim(),slots:ts.value.trim(),steps:tst.value.trim(),tools:tto.value};
+  if(!data.name){toast("名前を入れてね");return}
+  if(editing){act("updateTask",{task_id:editing,patch:data},"保存したよ");editing=null}
+  else act("addTask",data,"家事を追加したよ🌸");
+}
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-api("getState");
+api("getState").catch(()=>{document.getElementById("app").innerHTML='<div class="card empty"><span class="big">🌧️</span>読み込めなかったみたい。<br>少し待って再読み込みしてね。</div>'});
 </script></body></html>
