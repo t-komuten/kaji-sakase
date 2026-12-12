@@ -103,6 +103,10 @@ details.fold>summary::-webkit-details-marker{display:none}
 details.fold>summary .sub{font-size:12px;color:var(--muted);font-weight:400}
 details.fold>summary .chev{color:#d8b4b4;font-size:13px;margin-left:auto;transition:transform .2s}
 details.fold[open ]>summary .chev{transform:rotate(180deg)}
+details.fixFold{margin:2px 4px 0;text-align:right}
+details.fixFold>summary{list-style:none;cursor:pointer;display:inline-block;font-size:12.5px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:6px 2px}
+details.fixFold>summary::-webkit-details-marker{display:none}
+details.fixFold .card{text-align:left;margin-top:6px}
 .laterNote{text-align:center;color:var(--muted);font-size:12.5px;margin:2px 0 14px}
 .dayChips{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 12px}
 .dayChip{flex:1 1 auto;padding:8px 4px;font-size:13px;background:#fce4ec;color:#8a2f4f;box-shadow:none;border:1px solid #f9c5d5;font-weight:400;white-space:nowrap}
@@ -480,7 +484,7 @@ function recordsCard(){
     ${S.recent_logs.slice(0,12).map(l=>`<div class="log"><span class="d">${fmtDate(l.date)}</span>
       <span>${esc(memberName(l.member_id))}・${esc(l.task_name||taskName(l.task_id))}${l.slot?"（"+esc(l.slot)+"）":""}</span>
       <span class="p">${l.member_id==="other"?"ほかの人・0pt":l.status==="done"?"+"+l.points+"pt":"スキップ"}</span></div>`).join("")}
-  </div>`:""}</details>`;
+  </div>`:""}${fixCard()}</details>`;
 }
 
 function datePlus(base,days){
@@ -507,7 +511,7 @@ function fixCard(){
   const slots=at&&at.slots&&at.slots.length?at.slots:[""];
   if(!slots.includes(fixAddSlot))fixAddSlot=slots[0];
   if(!fixAddMember)fixAddMember=me;
-  return `<details class="fold"><summary>✏️ 記録を直す <span class="sub">入れ忘れ・間違いはここ</span><span class="chev">▾</span></summary>
+  return `<details class="fixFold"><summary>記録を直す</summary>
   <div class="card">
     <div class="dayChips">${days.map(d=>
       `<button class="dayChip ${d===fixDate?"on":""}" onclick="fixDate='${d}';render()">${dayLabel(d)}</button>`).join("")}</div>
@@ -561,7 +565,6 @@ function render(){
       ${taskCards()}
       ${recordShelf()}
       ${recordsCard()}
-      ${fixCard()}
       ${prevFlowerCard()}
       <details class="fold"><summary>明日以降 <span class="sub">${later.length}件</span><span class="chev">▾</span></summary>
       <div class="card">${later.length?later.map(t=>`<div class="later">
