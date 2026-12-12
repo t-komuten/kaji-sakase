@@ -91,7 +91,10 @@ label.f{font-size:12.5px;color:var(--muted);display:block;margin-top:4px}
 <script>
 let S=null, tab="kaji", me=localStorage.getItem("member")||"", key=localStorage.getItem("familyKey")||"", editing=null, busy=false;
 const DIRT=["","✨","💨","🕸️"], DIRT_LABEL=["","きれい","ちょっと汚れてる","だいぶ汚れてる"];
-const CYCLE_LABEL={daily:"毎日",weekday:"曜日指定",interval:"日数周期",nth_weekday:"第○曜日",once:"単発"};
+const CYCLE_LABEL={daily:"毎日",weekday:"曜日指定",interval:"日数周期",nth_weekday:"第○曜日",once:"単発",record:"やったら記録"};
+const CAT_ICON={"そうじ":"🧹","りょうり・かたづけ":"🍳","せんたく":"🧺","ゴミ出し":"🗑️","やさい切り":"🥕","買い物":"🛒","その他":"🌿"};
+const CATEGORIES=Object.keys(CAT_ICON);
+const PLACE_PRESETS=["風呂場","トイレ","リビング","階段","寝室","キッチン","洗面所","玄関","ダイニング","ベランダ","外"];
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
 async function api(action,extra={}){
@@ -113,28 +116,52 @@ function memberName(id){return S.members.find(m=>m.id===id)?.name||""}
 function taskName(id){return S.tasks.find(t=>t.id===id)?.name||"家事"}
 function fmtDate(s){const p=String(s).slice(0,10).split("-");return p.length===3?`${+p[1]}/${+p[2]}`:esc(s)}
 
+function oneCard(t,slot){
+  const done=(t.done_slots||[]).find(d=>d.slot===slot);
+  const isClean=t.category==="そうじ";
+  return `<div class="card task ${isClean?"dirt"+(t.dirt_stage||1):""}">
+    <div class="icon">${isClean?DIRT[t.dirt_stage||1]:(CAT_ICON[t.category]||"🌿")}</div>
+    <div class="body">
+      <div class="name">${esc(t.name)}${slot?`<span class="slot">${esc(slot)}</span>`:""}</div>
+      <div class="meta">${t.place?esc(t.place)+"・":""}${t.points}pt${isClean?"・"+DIRT_LABEL[t.dirt_stage||1]:""}${isClean&&t.overdue_days?"・"+t.overdue_days+"日まってます":""}</div>
+      ${t.steps&&t.steps.length?`<div class="steps">${t.steps.map(esc).join(" → ")}</div>`:""}
+      ${t.tools?`<div class="steps">🧺 ${esc(t.tools)}</div>`:""}
+    </div>
+    ${done?`<span class="${done.status==="done"?"doneMark":"skipMark"}">${done.status==="done"?"完了 ✓":"スキップ"}</span>`
+    :`<div class="acts">
+        <button onclick="act('completeTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'おつかれさま！+${t.points}pt 🌸')">完了</button>
+        <button class="sub" onclick="act('skipTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'スキップしたよ')">スキップ</button>
+      </div>`}
+  </div>`;
+}
+function cardsOf(list){return list.flatMap(t=>((t.slots&&t.slots.length)?t.slots:[""]).map(slot=>oneCard(t,slot))).join("")}
 function taskCards(){
-  const today=S.tasks.filter(t=>String(t.next_due).slice(0,10)<=S.today);
+  const today=S.tasks.filter(t=>t.cycle_type!=="record"&&String(t.next_due).slice(0,10)<=S.today);
   if(!today.length) return '<div class="card empty"><span class="big">🎉</span>今日の家事は全部終わり！<br>おつかれさま🌸</div>';
-  return today.flatMap(t=>{
+  const clean=today.filter(t=>t.category==="そうじ");
+  const rest=today.filter(t=>t.category!=="そうじ");
+  let out="";
+  if(clean.length){
+    const places=[...new Set(clean.map(t=>t.place||"その他"))];
+    out+=places.map(p=>`<h2>🧹 そうじ・${esc(p)}</h2>`+cardsOf(clean.filter(t=>(t.place||"その他")===p))).join("");
+  }
+  if(rest.length) out+=(clean.length?'<h2>その他の家事</h2>':"")+cardsOf(rest);
+  return out;
+}
+function recordShelf(){
+  const rec=S.tasks.filter(t=>t.cycle_type==="record");
+  if(!rec.length) return "";
+  return `<h2>やったら記録 <span class="sub">やった時にタップしてね</span></h2>`+rec.map(t=>{
     const slots=(t.slots&&t.slots.length)?t.slots:[""];
-    return slots.map(slot=>{
-      const done=(t.done_slots||[]).find(d=>d.slot===slot);
-      return `<div class="card task dirt${t.dirt_stage||1}">
-        <div class="icon">${DIRT[t.dirt_stage||1]}</div>
-        <div class="body">
-          <div class="name">${esc(t.name)}${slot?`<span class="slot">${esc(slot)}</span>`:""}</div>
-          <div class="meta">${t.place?esc(t.place)+"・":""}${t.points}pt・${DIRT_LABEL[t.dirt_stage||1]}${t.overdue_days?"・"+t.overdue_days+"日まってます":""}</div>
-          ${t.steps&&t.steps.length?`<div class="steps">${t.steps.map(esc).join(" → ")}</div>`:""}
-          ${t.tools?`<div class="steps">🧺 ${esc(t.tools)}</div>`:""}
-        </div>
-        ${done?`<span class="${done.status==="done"?"doneMark":"skipMark"}">${done.status==="done"?"完了 ✓":"スキップ"}</span>`
-        :`<div class="acts">
-            <button onclick="act('completeTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'おつかれさま！+${t.points}pt 🌸')">完了</button>
-            <button class="sub" onclick="act('skipTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'スキップしたよ')">スキップ</button>
-          </div>`}
-      </div>`});
-  }).join("");
+    return `<div class="card task">
+      <div class="icon">${CAT_ICON[t.category]||"🌿"}</div>
+      <div class="body">
+        <div class="name">${esc(t.name)}</div>
+        <div class="meta">${t.place?esc(t.place)+"・":""}${t.points}pt${slots.length>1?"／1つごと":""}${t.today_count?"・今日"+t.today_count+"回やったよ ✓":""}</div>
+        ${t.steps&&t.steps.length?`<div class="steps">${t.steps.map(esc).join(" → ")}</div>`:""}
+      </div>
+      <div class="acts">${slots.map(slot=>`<button onclick="act('completeTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'記録したよ！+${t.points}pt 🌸')">${slot?esc(slot):"やった！"}</button>`).join("")}</div>
+    </div>`}).join("");
 }
 
 function flowerCard(){
@@ -187,11 +214,12 @@ function render(){
   }
 
   if(tab==="kaji"){
-    const later=S.tasks.filter(t=>String(t.next_due).slice(0,10)>S.today)
+    const later=S.tasks.filter(t=>t.cycle_type!=="record"&&String(t.next_due).slice(0,10)>S.today)
       .sort((a,b)=>String(a.next_due).localeCompare(String(b.next_due)));
     app.innerHTML=`
       <h2>今日の家事 <span class="sub">${fmtDate(S.today)}</span></h2>
       ${taskCards()}
+      ${recordShelf()}
       ${flowerCard()}
       ${recordsCard()}
       <h2>明日以降</h2>
@@ -236,14 +264,18 @@ function render(){
       <h2>家事一覧 <span class="sub">登録・編集</span></h2>
       <div class="card">
         ${S.tasks.map(t=>`<div class="setItem"><div class="nm"><b>${esc(t.name)}</b>
-          <span class="muted">${CYCLE_LABEL[t.cycle_type]||esc(t.cycle_type)}${t.cycle_value?"（"+esc(t.cycle_value)+"）":""}${t.slots&&t.slots.length?"・1日"+t.slots.length+"回（"+t.slots.map(esc).join("・")+"）":""}・${t.points}pt・次回${fmtDate(t.next_due)}</span></div>
+          <span class="muted">${esc(t.category||"")}${t.place?"・"+esc(t.place):""}・${CYCLE_LABEL[t.cycle_type]||esc(t.cycle_type)}${t.cycle_value?"（"+esc(t.cycle_value)+"）":""}${t.slots&&t.slots.length?"・"+t.slots.map(esc).join("・"):""}・${t.points}pt${t.cycle_type==="record"?"":"・次回"+fmtDate(t.next_due)}</span></div>
           <button class="sub" onclick="editing='${t.id}';render();window.scrollTo(0,document.body.scrollHeight)">編集</button>
           <button class="sub" onclick="if(confirm('「${esc(t.name)}」を外しますか？'))act('archiveTask',{task_id:'${t.id}'},'外したよ')">外す</button></div>`).join("")}
       </div>
       <h2>${e?"家事を編集":"家事を追加"}</h2>
       <div class="card">
         <label class="f">名前</label><input id="tn" placeholder="例：お風呂掃除" value="${e?esc(e.name):""}">
-        <label class="f">場所</label><input id="tpl" placeholder="例：お風呂" value="${e?esc(e.place||""):""}">
+        <label class="f">カテゴリ</label>
+        <select id="tcat">${CATEGORIES.map(c=>`<option value="${c}" ${e&&e.category===c?"selected":""}>${CAT_ICON[c]} ${c}</option>`).join("")}</select>
+        <label class="f">場所（掃除は場所ごとに並ぶよ。新しい場所も自由に入力OK）</label>
+        <input id="tpl" list="placeList" placeholder="例：風呂場" value="${e?esc(e.place||""):""}">
+        <datalist id="placeList">${[...new Set([...PLACE_PRESETS,...S.tasks.map(t=>t.place).filter(Boolean)])].map(p=>`<option value="${esc(p)}">`).join("")}</datalist>
         <label class="f">ポイント</label><input id="tp" type="number" value="${e?e.points:10}">
         <label class="f">周期</label>
         <select id="tc">${Object.entries(CYCLE_LABEL).map(([v,l])=>`<option value="${v}" ${e&&e.cycle_type===v?"selected":""}>${l}</option>`).join("")}</select>
@@ -271,7 +303,7 @@ function render(){
 }
 function addItem(){const v=document.getElementById("newItem").value.trim();if(v)act("addShoppingItem",{name:v},"リストに入れたよ")}
 function saveTask(){
-  const data={name:tn.value.trim(),place:tpl.value,points:+tp.value||10,cycle_type:tc.value,
+  const data={name:tn.value.trim(),category:tcat.value,place:tpl.value.trim(),points:+tp.value||10,cycle_type:tc.value,
     cycle_value:tv.value.trim(),slots:ts.value.trim(),steps:tst.value.trim(),tools:tto.value};
   if(!data.name){toast("名前を入れてね");return}
   if(editing){act("updateTask",{task_id:editing,patch:data},"保存したよ");editing=null}
