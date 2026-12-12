@@ -33,6 +33,9 @@ button:active{transform:scale(.97)}
 button.sub{background:#f6ecec;color:#9a7b7b;box-shadow:none;font-weight:400;padding:8px 14px;font-size:13px}
 button.otherBtn{padding:8px 10px;font-size:12.5px;white-space:nowrap}
 button:disabled{opacity:.45;box-shadow:none}
+button.pending{opacity:.65;pointer-events:none}
+#syncing{position:fixed;top:10px;right:12px;background:rgba(90,61,61,.85);color:#fff;font-size:12px;padding:5px 12px;border-radius:999px;z-index:30;display:none}
+#syncing.show{display:block}
 .doneMark{color:var(--green);font-weight:700;font-size:14px;white-space:nowrap}
 .doneMark.otherMark{white-space:normal;text-align:right;font-size:13px;flex:0 0 86px}
 .skipMark{color:var(--muted);font-size:13px;white-space:nowrap}
@@ -113,9 +116,9 @@ details.fold[open ]>summary .chev{transform:rotate(180deg)}
 <header><h1>家事🌸咲かせ</h1><div id="who" class="who"></div></header>
 <main id="app"><div class="loading"><span class="big">🌱</span>読み込み中…</div></main>
 </div>
-<nav id="tabs"></nav><div id="toast"></div>
+<nav id="tabs"></nav><div id="toast"></div><div id="syncing">🌱 最新に更新中…</div>
 <script>
-let S=null, tab="kaji", setSub="list", me=localStorage.getItem("member")||"", key=localStorage.getItem("familyKey")||"", editing=null, busy=false;
+let S=null, tab="kaji", setSub="list", me=localStorage.getItem("member")||"", key=localStorage.getItem("familyKey")||"", editing=null;
 const DIRT=["","✨","💨","🕸️"], DIRT_LABEL=["","きれい","ちょっと汚れてる","だいぶ汚れてる"];
 const CYCLE_LABEL={daily:"毎日",weekday:"曜日指定",interval:"日数周期",nth_weekday:"第○曜日",once:"単発",record:"やったら記録"};
 const CAT_ICON={"そうじ":"🧹","りょうり・かたづけ":"🍳","せんたく":"🧺","ゴミ出し":"🗑️","やさい切り":"🥕","買い物":"🛒","その他":"🌿"};
@@ -129,13 +132,106 @@ async function api(action,extra={}){
   const r=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action,key,...extra})});
   const j=await r.json();
   if(j.error==="unauthorized"){key=prompt("家族用キーを入力してください")||"";localStorage.setItem("familyKey",key);return api(action,extra)}
-  if(j.error){toast("うまくいかなかったみたい…");return}
-  S=j;render();
+  if(j.error)throw new Error(j.error);
+  return j;
 }
-async function act(a,extra,msg){
-  if(busy)return; busy=true;
-  try{await api(a,extra); if(msg)toast(msg)}catch(e){toast("通信できなかったみたい…")}
-  busy=false;
+// --- 前回状態のキャッシュ（起動時に即表示→裏で最新に差し替え） ---
+function todayJST(){
+  try{const p=new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"Asia/Tokyo"}).formatToParts(new Date());
+    const g=t=>p.find(x=>x.type===t).value; return `${g("year")}-${g("month")}-${g("day")}`}
+  catch(e){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+}
+function saveCache(state){try{localStorage.setItem("stateCache",JSON.stringify(state))}catch(e){}}
+function loadCache(){
+  try{
+    const c=JSON.parse(localStorage.getItem("stateCache")||"null");
+    if(!c||c.today!==todayJST())return null; // 日付が変わっていたら使わない
+    if(!Array.isArray(c.members)||!Array.isArray(c.tasks)||!c.flower)return null;
+    return c;
+  }catch(e){return null}
+}
+function setSyncing(on){document.getElementById("syncing").classList.toggle("show",!!on)}
+// --- 楽観的更新：応答を待たずに見た目だけ先に反映し、失敗したらサーバー状態に戻す ---
+let pendingOps=[], actQueue=Promise.resolve();
+function bumpFlower(points){
+  const f=S.flower; if(!f)return;
+  f.points+=points;
+  const full=f.full||8739, rem=f.points%full;
+  f.blooms=Math.floor(f.points/full);
+  f.stage=rem>=6500?5:rem>=4500?4:rem>=2500?3:rem>=1000?2:1;
+}
+function makeOptimistic(a,extra){
+  if(a==="completeTask"||a==="skipTask"||a==="otherDoneTask"){
+    const taskId=extra.task_id, slot=extra.slot||"", memberId=extra.member_id;
+    return ()=>{
+      const t=S.tasks.find(x=>x.id===taskId); if(!t)return;
+      if(t.cycle_type==="record"){
+        if(a!=="skipTask")t.today_count=(t.today_count||0)+1;
+      }else{
+        t.done_slots=t.done_slots||[];
+        if(t.done_slots.some(d=>d.slot===slot))return;
+        t.done_slots.push({slot,status:a==="skipTask"?"skip":"done",member_id:a==="otherDoneTask"?"other":memberId,points:a==="completeTask"?t.points:0});
+      }
+      if(a==="completeTask"){
+        const m=S.members.find(x=>x.id===memberId);
+        if(m){m.month_points+=t.points;m.total_points+=t.points}
+        bumpFlower(t.points);
+      }
+    };
+  }
+  if(a==="toggleShoppingItem"){
+    const id=extra.item_id, wasBought=!!(S.shopping_items.find(i=>i.id===id)||{}).purchased;
+    return ()=>{const i=S.shopping_items.find(x=>x.id===id); if(i)i.purchased=wasBought?"":"1"};
+  }
+  if(a==="deleteShoppingItem"){
+    const id=extra.item_id;
+    return ()=>{S.shopping_items=S.shopping_items.filter(i=>i.id!==id)};
+  }
+  if(a==="deleteFrequentItem"){
+    const id=extra.item_id;
+    return ()=>{S.frequent_items=S.frequent_items.filter(f=>f.id!==id)};
+  }
+  if(a==="archiveTask"){
+    const id=extra.task_id;
+    return ()=>{S.tasks=S.tasks.filter(t=>t.id!==id)};
+  }
+  return null;
+}
+function act(a,extra,msg){
+  // 同じスロットの二重押し防止（楽観的更新で済み表示になっていたら送らない）
+  if(S&&(a==="completeTask"||a==="skipTask"||a==="otherDoneTask")){
+    const t=S.tasks.find(x=>x.id===extra.task_id);
+    if(t&&t.cycle_type!=="record"&&(t.done_slots||[]).some(d=>d.slot===(extra.slot||"")))return;
+  }
+  // 押したボタンの即時フィードバック（楽観的更新がない操作用。ある操作は再描画で置き換わる）
+  const el=(typeof event!=="undefined"&&event&&event.currentTarget&&event.currentTarget.tagName)?event.currentTarget:null;
+  if(el&&(el.tagName==="BUTTON"||el.tagName==="INPUT")){
+    el.disabled=true; el.classList.add("pending");
+    if(el.tagName==="BUTTON"&&el.textContent.trim())el.textContent="処理中…";
+  }
+  const snapshot=S?JSON.stringify(S):null;
+  const op=S?makeOptimistic(a,extra):null;
+  if(op){pendingOps.push(op); op(); render()}
+  actQueue=actQueue.then(async()=>{
+    try{
+      const j=await api(a,extra);
+      S=j; saveCache(j);
+      pendingOps=pendingOps.filter(p=>p!==op);
+      pendingOps.forEach(p=>p()); // 後続の楽観的更新を新しい状態に重ね直す
+      render();
+      if(msg)toast(msg);
+    }catch(e){
+      pendingOps=pendingOps.filter(p=>p!==op);
+      toast("通信できなかったみたい…");
+      try{ // サーバーの正しい状態を取り直す
+        const j=await api("getState");
+        S=j; saveCache(j); pendingOps.forEach(p=>p()); render();
+      }catch(e2){
+        if(snapshot){S=JSON.parse(snapshot); pendingOps.forEach(p=>p()); render()}
+      }
+    }
+  });
+  return actQueue;
 }
 function flowerEmoji(stage){return ["🌱","🌱","🌿","🌷","🌸","🌺"][stage]||"🌱"}
 function memberName(id){return id==="other"?"ほか":(S.members.find(m=>m.id===id)?.name||"")}
@@ -380,5 +476,20 @@ function saveTask(){
 let lastHour=currentHourJST();
 setInterval(()=>{const h=currentHourJST();if(h!==lastHour){lastHour=h;if(S&&me&&tab==="kaji")render()}},60000);
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-api("getState").catch(()=>{document.getElementById("app").innerHTML='<div class="card empty"><span class="big">🌧️</span>読み込めなかったみたい。<br>少し待って再読み込みしてね。</div>'});
+// 起動：キャッシュがあれば即表示して、裏で最新を取得して差し替える
+const cachedState=loadCache();
+if(cachedState){
+  S=cachedState;
+  if(me&&!S.members.some(m=>m.id===me))me="";
+  render(); setSyncing(true);
+}
+api("getState").then(j=>{
+  S=j; saveCache(j);
+  pendingOps.forEach(p=>p());
+  setSyncing(false); render();
+}).catch(()=>{
+  setSyncing(false);
+  if(S)toast("最新にできなかったみたい…表示は前回のままだよ");
+  else document.getElementById("app").innerHTML='<div class="card empty"><span class="big">🌧️</span>読み込めなかったみたい。<br>少し待って再読み込みしてね。</div>';
+});
 </script></body></html>
