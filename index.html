@@ -144,11 +144,8 @@ function taskCards(){
   const clean=today.filter(t=>t.category==="そうじ");
   const rest=today.filter(t=>t.category!=="そうじ");
   let out="";
-  if(clean.length){
-    const places=[...new Set(clean.map(t=>t.place||"その他"))];
-    out+=places.map(p=>`<h2>🧹 そうじ・${esc(p)}</h2>`+cardsOf(clean.filter(t=>(t.place||"その他")===p))).join("");
-  }
-  if(rest.length) out+=(clean.length?'<h2>その他の家事</h2>':"")+cardsOf(rest);
+  if(clean.length) out+='<h2>🧹 そうじ</h2>'+cardsOf(clean);
+  if(rest.length) out+=(clean.length?'<h2>その他家事</h2>':"")+cardsOf(rest);
   return out;
 }
 function recordShelf(){
