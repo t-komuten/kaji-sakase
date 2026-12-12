@@ -75,6 +75,9 @@ label.f{font-size:12.5px;color:var(--muted);display:block;margin-top:4px}
 .setItem:last-of-type{border-bottom:0}
 .setItem .nm{flex:1}.setItem .nm b{display:block;font-size:15px}
 .muted{color:var(--muted);font-size:12.5px}
+.seg{display:flex;background:#fce4ec;border:1px solid var(--pink2);border-radius:999px;padding:4px;margin:16px 0 4px;gap:4px}
+.seg button{flex:1;background:none;color:#b07a8d;box-shadow:none;padding:9px 4px;font-size:13.5px;font-weight:400;border-radius:999px}
+.seg button.on{background:#fff;color:var(--pink);font-weight:700;box-shadow:0 2px 8px rgba(232,106,146,.18)}
 .tripBanner{background:linear-gradient(135deg,#fff1f4,#fce4ec);text-align:center}
 .tripBanner .big{font-size:20px;font-weight:700;color:var(--pink)}
 #toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(16px);background:#5a3d3d;color:#fff;padding:11px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:20;white-space:nowrap}
@@ -89,7 +92,7 @@ label.f{font-size:12.5px;color:var(--muted);display:block;margin-top:4px}
 </div>
 <nav id="tabs"></nav><div id="toast"></div>
 <script>
-let S=null, tab="kaji", me=localStorage.getItem("member")||"", key=localStorage.getItem("familyKey")||"", editing=null, busy=false;
+let S=null, tab="kaji", setSub="list", me=localStorage.getItem("member")||"", key=localStorage.getItem("familyKey")||"", editing=null, busy=false;
 const DIRT=["","✨","💨","🕸️"], DIRT_LABEL=["","きれい","ちょっと汚れてる","だいぶ汚れてる"];
 const CYCLE_LABEL={daily:"毎日",weekday:"曜日指定",interval:"日数周期",nth_weekday:"第○曜日",once:"単発",record:"やったら記録"};
 const CAT_ICON={"そうじ":"🧹","りょうり・かたづけ":"🍳","せんたく":"🧺","ゴミ出し":"🗑️","やさい切り":"🥕","買い物":"🛒","その他":"🌿"};
@@ -260,14 +263,16 @@ function render(){
 
   if(tab==="set"){
     const e=editing?S.tasks.find(t=>t.id===editing):null;
-    app.innerHTML=`
+    const seg=`<div class="seg">${[["list","🧹 家事一覧"],["form",e?"✏️ 家事を編集":"➕ 家事を追加"],["freq","🛒 よく買うもの"]].map(([k,l])=>
+      `<button class="${setSub===k?"on":""}" onclick="setSub='${k}';render()">${l}</button>`).join("")}</div>`;
+    app.innerHTML=seg+(setSub==="list"?`
       <h2>家事一覧 <span class="sub">登録・編集</span></h2>
       <div class="card">
         ${S.tasks.map(t=>`<div class="setItem"><div class="nm"><b>${esc(t.name)}</b>
           <span class="muted">${esc(t.category||"")}${t.place?"・"+esc(t.place):""}・${CYCLE_LABEL[t.cycle_type]||esc(t.cycle_type)}${t.cycle_value?"（"+esc(t.cycle_value)+"）":""}${t.slots&&t.slots.length?"・"+t.slots.map(esc).join("・"):""}・${t.points}pt${t.cycle_type==="record"?"":"・次回"+fmtDate(t.next_due)}</span></div>
-          <button class="sub" onclick="editing='${t.id}';render();window.scrollTo(0,document.body.scrollHeight)">編集</button>
+          <button class="sub" onclick="editing='${t.id}';setSub='form';render();window.scrollTo(0,0)">編集</button>
           <button class="sub" onclick="if(confirm('「${esc(t.name)}」を外しますか？'))act('archiveTask',{task_id:'${t.id}'},'外したよ')">外す</button></div>`).join("")}
-      </div>
+      </div>`:"")+(setSub==="form"?`
       <h2>${e?"家事を編集":"家事を追加"}</h2>
       <div class="card">
         <label class="f">名前</label><input id="tn" placeholder="例：お風呂掃除" value="${e?esc(e.name):""}">
@@ -288,9 +293,9 @@ function render(){
         <label class="f">道具の保管場所</label><input id="tto" placeholder="例：洗面台の下" value="${e?esc(e.tools||""):""}">
         <div class="row" style="margin-top:8px">
           <button onclick="saveTask()">${e?"保存する":"家事を追加"}</button>
-          ${e?`<button class="sub" onclick="editing=null;render()">やめる</button>`:""}
+          ${e?`<button class="sub" onclick="editing=null;setSub='list';render()">やめる</button>`:""}
         </div>
-      </div>
+      </div>`:"")+(setSub==="freq"?`
       <h2>よく買うもの <span class="sub">買い物でタップ追加</span></h2>
       <div class="card">
         ${S.frequent_items.map(f=>`<div class="setItem"><div class="nm"><b>${esc(f.name)}</b>
@@ -298,7 +303,7 @@ function render(){
           <button class="sub" onclick="act('deleteFrequentItem',{item_id:'${f.id}'},'消したよ')">削除</button></div>`).join("")||'<p class="muted">まだ登録なし</p>'}
         <div class="row"><input id="fn" placeholder="品名（例：牛乳）"><input id="fm" placeholder="メモ" style="flex:0 0 110px">
         <button onclick="if(fn.value)act('addFrequentItem',{name:fn.value,memo:fm.value},'登録したよ')">登録</button></div>
-      </div>`;
+      </div>`:"");
   }
 }
 function addItem(){const v=document.getElementById("newItem").value.trim();if(v)act("addShoppingItem",{name:v},"リストに入れたよ")}
@@ -306,6 +311,7 @@ function saveTask(){
   const data={name:tn.value.trim(),category:tcat.value,place:tpl.value.trim(),points:+tp.value||10,cycle_type:tc.value,
     cycle_value:tv.value.trim(),slots:ts.value.trim(),steps:tst.value.trim(),tools:tto.value};
   if(!data.name){toast("名前を入れてね");return}
+  setSub="list";
   if(editing){act("updateTask",{task_id:editing,patch:data},"保存したよ");editing=null}
   else act("addTask",data,"家事を追加したよ🌸");
 }
