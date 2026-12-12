@@ -104,10 +104,36 @@ details.fold>summary .sub{font-size:12px;color:var(--muted);font-weight:400}
 details.fold>summary .chev{color:#d8b4b4;font-size:13px;margin-left:auto;transition:transform .2s}
 details.fold[open ]>summary .chev{transform:rotate(180deg)}
 .laterNote{text-align:center;color:var(--muted);font-size:12.5px;margin:2px 0 14px}
+.recFrame{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:16px 18px;margin:0 0 14px;box-shadow:0 6px 20px rgba(232,106,146,.08);font-weight:400}
+.recFrame .icon{flex:0 0 44px;height:44px;border-radius:14px;background:#fff1f4;display:flex;align-items:center;justify-content:center;font-size:22px}
+.recFrame .body{flex:1;min-width:0}
+.recFrame .name{font-weight:700;font-size:16px}
+.recFrame .chev{color:#d8b4b4;font-size:15px;flex:0 0 auto}
+.recDone{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px 18px;margin:0 0 14px;box-shadow:0 6px 20px rgba(232,106,146,.08)}
+.recDone .icon{flex:0 0 44px;height:44px;border-radius:14px;background:#eef6e9;display:flex;align-items:center;justify-content:center;font-size:22px}
+#sheetRoot{position:fixed;inset:0;z-index:40;display:none}
+#sheetRoot.open{display:block}
+.sheetOverlay{position:absolute;inset:0;background:rgba(90,61,61,.38)}
+.sheet{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:560px;max-height:80dvh;display:flex;flex-direction:column;background:#fffdfb;border-radius:26px 26px 0 0;box-shadow:0 -8px 32px rgba(90,61,61,.22);padding:10px 18px calc(18px + env(safe-area-inset-bottom));animation:sheetUp .26s ease-out}
+@keyframes sheetUp{from{transform:translateX(-50%) translateY(36px);opacity:.4}to{transform:translateX(-50%) translateY(0);opacity:1}}
+.sheetGrab{width:44px;height:5px;border-radius:999px;background:#f0d7d7;margin:2px auto 10px;flex:0 0 auto}
+.sheetHead{display:flex;align-items:center;gap:10px;padding:2px 2px 10px;border-bottom:1px dashed var(--line)}
+.sheetHead .ttl{flex:1;font-weight:700;font-size:17px;min-width:0}
+.sheetHead button{flex:0 0 auto}
+.sheetList{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheetRow{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:none;color:var(--ink);box-shadow:none;border-radius:0;border-bottom:1px dashed var(--line);padding:13px 2px;font-weight:400}
+.sheetRow:last-child{border-bottom:0}
+.sheetRow .icon{flex:0 0 40px;height:40px;border-radius:13px;background:#fff1f4;display:flex;align-items:center;justify-content:center;font-size:20px}
+.sheetRow .body{flex:1;min-width:0}
+.sheetRow .name{font-weight:700;font-size:15.5px}
+.sheetRow .chev{color:#d8b4b4;font-size:14px;flex:0 0 auto}
+.sheetDetail{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:12px}
+.sheetDetail .steps{font-size:13.5px}
+body.sheetOpen{overflow:hidden}
 .slotActs{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:9px}
 .tripBanner{background:linear-gradient(135deg,#fff1f4,#fce4ec);text-align:center}
 .tripBanner .big{font-size:20px;font-weight:700;color:var(--pink)}
-#toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(16px);background:#5a3d3d;color:#fff;padding:11px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:20;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(16px);background:#5a3d3d;color:#fff;padding:11px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:50;white-space:nowrap}
 #toast.show{opacity:1;transform:translateX(-50%)}
 .loading{text-align:center;padding:70px 0;color:var(--muted);font-size:15px}
 .loading .big{font-size:52px;display:block;margin-bottom:12px;animation:bob 1.2s ease-in-out infinite}
@@ -117,9 +143,10 @@ details.fold[open ]>summary .chev{transform:rotate(180deg)}
 <header><h1>家事🌸咲かせ</h1><div id="who" class="who"></div></header>
 <main id="app"><div class="loading"><span class="big">🌱</span>読み込み中…</div></main>
 </div>
-<nav id="tabs"></nav><div id="toast"></div><div id="syncing">🌱 最新に更新中…</div>
+<nav id="tabs"></nav><div id="toast"></div><div id="syncing">🌱 最新に更新中…</div><div id="sheetRoot"></div>
 <script>
 let S=null, tab="kaji", setSub="list", me=localStorage.getItem("member")||"", key=localStorage.getItem("familyKey")||"", editing=null;
+let recSheet=null; // null=閉じている / {view:"list"} / {view:"detail",taskId}
 const DIRT=["","✨","💨","🕸️"], DIRT_LABEL=["","きれい","ちょっと汚れてる","だいぶ汚れてる"];
 const CYCLE_LABEL={daily:"毎日",weekday:"曜日指定",interval:"日数周期",nth_weekday:"第○曜日",once:"単発",record:"やったら記録"};
 const CAT_ICON={"そうじ":"🧹","りょうり・かたづけ":"🍳","せんたく":"🧺","ゴミ出し":"🗑️","やさい切り":"🥕","買い物":"🛒","その他":"🌿"};
@@ -309,33 +336,104 @@ function recordRemainingSlots(t){
   if(done.some(d=>!d.slot)) return []; // スロットなしで済んだ記録は項目ごと今日は終わり
   return slots.filter(slot=>!done.some(d=>d.slot===slot));
 }
+function recordVisible(){
+  // 今日やった分（完了／ほかの人／スキップ）は出さず、残りのスロットだけ
+  return S.tasks.filter(t=>t.cycle_type==="record")
+    .map(t=>({t,rem:recordRemainingSlots(t)})).filter(x=>x.rem.length);
+}
 function recordShelf(){
   const rec=S.tasks.filter(t=>t.cycle_type==="record");
   if(!rec.length) return "";
-  // 今日やった分（完了／ほかの人／スキップ）は棚から消し、残りのスロットだけ出す
-  const visible=rec.map(t=>({t,rem:recordRemainingSlots(t)})).filter(x=>x.rem.length);
-  if(!visible.length) return `<h2>やったら記録</h2><div class="laterNote">今日の記録は全部終わり🌸</div>`;
-  return `<h2>やったら記録 <span class="sub">やった時にタップしてね</span></h2><div class="card taskList">`+visible.map(({t,rem})=>{
-    const slots=(t.slots&&t.slots.length)?t.slots:[""];
-    return `<details class="taskRow">
-      <summary>
-        <div class="icon">${CAT_ICON[t.category]||"🌿"}</div>
-        <div class="body">
-          <div class="name">${esc(t.name)}${slots.length>1?rem.map(slot=>`<span class="slot">${esc(slot)}</span>`).join(""):""}</div>
-          <div class="meta">${t.place?esc(t.place)+"・":""}${t.points}pt${slots.length>1?"／1つごと":""}${t.today_count?"・今日"+t.today_count+"回やったよ ✓":""}</div>
-        </div>
-        ${t.today_count?`<span class="doneMark">今日${t.today_count}回 ✓</span>`:""}
-        <span class="chev">▾</span>
-      </summary>
-      <div class="detail">
-        ${t.steps&&t.steps.length?`<div class="steps">${t.steps.map(esc).join(" → ")}</div>`:""}
-        ${rem.map(slot=>`<div class="slotActs">
-          <button onclick="act('completeTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'記録したよ！+${t.points}pt 🌸')">${slot?esc(slot)+" やった":"やった！"}</button>
-          <button class="sub otherBtn" onclick="act('otherDoneTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:'other'},'ほかの人がやってくれたんだね🌿')">ほかの人がやった</button>
-          <button class="sub" onclick="act('skipTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'スキップしたよ')">スキップ</button>
-        </div>`).join("")}
+  const visible=recordVisible();
+  if(!visible.length) return `<h2>やったら記録</h2>
+    <div class="recDone"><div class="icon">🌸</div>
+      <div class="body"><div class="name" style="font-weight:700;font-size:16px">今日の記録は全部終わり🌸</div>
+      <div class="meta">おつかれさま</div></div></div>`;
+  const slotTotal=visible.reduce((n,x)=>n+x.rem.length,0);
+  return `<h2>やったら記録 <span class="sub">やった時に選んでね</span></h2>
+    <button class="recFrame" onclick="openRecSheet()">
+      <div class="icon">✏️</div>
+      <div class="body">
+        <div class="name">やった家事を選ぶ</div>
+        <div class="meta">あと${visible.length}件${slotTotal!==visible.length?"（"+slotTotal+"回分）":""}残ってるよ</div>
       </div>
-    </details>`}).join("")+`</div>`;
+      <span class="chev">▾</span>
+    </button>`;
+}
+function openRecSheet(){recSheet={view:"list"};renderSheet()}
+function closeRecSheet(){recSheet=null;renderSheet()}
+function recSheetList(){recSheet={view:"list"};renderSheet()}
+function recSheetDetail(taskId){recSheet={view:"detail",taskId};renderSheet()}
+function recordAct(a,taskId,slot,msg){
+  const visible=recordVisible();
+  const cur=visible.find(x=>x.t.id===taskId);
+  const remAfter=cur?cur.rem.length-1:0;
+  const othersAfter=visible.filter(x=>x.t.id!==taskId).length;
+  act(a,{task_id:taskId,slot,member_id:a==="otherDoneTask"?"other":me},msg);
+  // 楽観的更新で即反映済み。残りスロットがあれば入力画面のまま、
+  // 項目が終わったら一覧へ戻り、全部終わったらシートを閉じる
+  if(remAfter>0) recSheet={view:"detail",taskId};
+  else if(othersAfter>0) recSheet={view:"list"};
+  else recSheet=null;
+  renderSheet();
+}
+let sheetHtmlCache="";
+function renderSheet(){
+  const root=document.getElementById("sheetRoot");
+  if(!root)return;
+  if(!recSheet||!S||!me||tab!=="kaji"){
+    root.className=""; root.innerHTML=""; sheetHtmlCache="";
+    document.body.classList.remove("sheetOpen");
+    return;
+  }
+  const visible=recordVisible();
+  let inner="";
+  if(recSheet.view==="detail"){
+    const cur=visible.find(x=>x.t.id===recSheet.taskId);
+    if(!cur){ // 記録済みなどで消えた場合は一覧へ
+      recSheet={view:"list"};
+      return renderSheet();
+    }
+    const {t,rem}=cur;
+    inner=`<div class="sheetHead">
+        <button class="sub" onclick="recSheetList()">← 戻る</button>
+        <div class="ttl">${CAT_ICON[t.category]||"🌿"} ${esc(t.name)}</div>
+        <button class="sub" onclick="closeRecSheet()">閉じる</button>
+      </div>
+      <div class="sheetDetail">
+        <div class="meta">${t.place?esc(t.place)+"・":""}${t.points}pt${(t.slots&&t.slots.length>1)?"／1つごと":""}${t.today_count?"・今日"+t.today_count+"回やったよ ✓":""}</div>
+        ${t.steps&&t.steps.length?`<div class="steps">${t.steps.map(esc).join(" → ")}</div>`:""}
+        ${t.tools?`<div class="steps">🧺 ${esc(t.tools)}</div>`:""}
+        ${rem.map(slot=>`<div class="slotActs">
+          <button onclick="recordAct('completeTask','${t.id}','${esc(slot)}','記録したよ！+${t.points}pt 🌸')">${slot?esc(slot)+" やった":"やった！"}</button>
+          <button class="sub otherBtn" onclick="recordAct('otherDoneTask','${t.id}','${esc(slot)}','ほかの人がやってくれたんだね🌿')">ほかの人がやった</button>
+          <button class="sub" onclick="recordAct('skipTask','${t.id}','${esc(slot)}','スキップしたよ')">スキップ</button>
+        </div>`).join("")}
+      </div>`;
+  }else{
+    if(!visible.length){recSheet=null;return renderSheet()}
+    inner=`<div class="sheetHead">
+        <div class="ttl">やった家事を選んでね</div>
+        <span class="muted">あと${visible.length}件</span>
+        <button class="sub" onclick="closeRecSheet()">閉じる</button>
+      </div>
+      <div class="sheetList">${visible.map(({t,rem})=>{
+        const slots=(t.slots&&t.slots.length)?t.slots:[""];
+        return `<button class="sheetRow" onclick="recSheetDetail('${t.id}')">
+          <div class="icon">${CAT_ICON[t.category]||"🌿"}</div>
+          <div class="body">
+            <div class="name">${esc(t.name)}${slots.length>1?rem.map(slot=>`<span class="slot">${esc(slot)}</span>`).join(""):""}</div>
+            <div class="meta">${t.place?esc(t.place)+"・":""}${t.points}pt${slots.length>1?"／1つごと":""}${t.today_count?"・今日"+t.today_count+"回やったよ ✓":""}</div>
+          </div>
+          <span class="chev">›</span>
+        </button>`}).join("")}
+      </div>`;
+  }
+  const html=`<div class="sheetOverlay" onclick="closeRecSheet()"></div>
+    <div class="sheet" role="dialog" aria-modal="true"><div class="sheetGrab"></div>${inner}</div>`;
+  if(html!==sheetHtmlCache){root.innerHTML=html;sheetHtmlCache=html}
+  root.className="open";
+  document.body.classList.add("sheetOpen");
 }
 
 function flowerCard(){
@@ -374,11 +472,12 @@ function recordsCard(){
 
 function render(){
   if(!S)return;
+  renderSheet();
   document.getElementById("who").innerHTML=me&&memberName(me)
     ?`<b>${esc(memberName(me))}</b> さん<a href="#" onclick="me='';localStorage.removeItem('member');render();return false">変える</a>`:"";
   const tabs=[["kaji","🧹","家事"],["shop","🛒","買い物"],["set","⚙️","設定"]];
   document.getElementById("tabs").innerHTML=tabs.map(([k,ic,l])=>
-    `<button class="${tab===k?"on":""}" onclick="tab='${k}';editing=null;render()"><span class="ic">${ic}</span>${l}</button>`).join("");
+    `<button class="${tab===k?"on":""}" onclick="tab='${k}';editing=null;recSheet=null;render()"><span class="ic">${ic}</span>${l}</button>`).join("");
   const app=document.getElementById("app");
 
   if(!me){
