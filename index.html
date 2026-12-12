@@ -31,8 +31,10 @@ h2 .sub{font-size:12px;color:var(--muted);font-weight:400}
 button{border:0;border-radius:999px;padding:10px 18px;background:linear-gradient(135deg,#f28bab,var(--pink));color:#fff;font-size:14.5px;font-weight:700;box-shadow:0 4px 12px rgba(232,106,146,.3);cursor:pointer;font-family:inherit}
 button:active{transform:scale(.97)}
 button.sub{background:#f6ecec;color:#9a7b7b;box-shadow:none;font-weight:400;padding:8px 14px;font-size:13px}
+button.otherBtn{padding:8px 10px;font-size:12.5px;white-space:nowrap}
 button:disabled{opacity:.45;box-shadow:none}
 .doneMark{color:var(--green);font-weight:700;font-size:14px;white-space:nowrap}
+.doneMark.otherMark{white-space:normal;text-align:right;font-size:13px;flex:0 0 86px}
 .skipMark{color:var(--muted);font-size:13px;white-space:nowrap}
 .empty{text-align:center;padding:26px 18px;color:var(--muted)}
 .empty .big{font-size:40px;display:block;margin-bottom:8px}
@@ -115,7 +117,7 @@ async function act(a,extra,msg){
   busy=false;
 }
 function flowerEmoji(stage){return ["🌱","🌱","🌿","🌷","🌸","🌺"][stage]||"🌱"}
-function memberName(id){return S.members.find(m=>m.id===id)?.name||""}
+function memberName(id){return id==="other"?"ほか":(S.members.find(m=>m.id===id)?.name||"")}
 function taskName(id){return S.tasks.find(t=>t.id===id)?.name||"家事"}
 function fmtDate(s){const p=String(s).slice(0,10).split("-");return p.length===3?`${+p[1]}/${+p[2]}`:esc(s)}
 
@@ -130,9 +132,10 @@ function oneCard(t,slot){
       ${t.steps&&t.steps.length?`<div class="steps">${t.steps.map(esc).join(" → ")}</div>`:""}
       ${t.tools?`<div class="steps">🧺 ${esc(t.tools)}</div>`:""}
     </div>
-    ${done?`<span class="${done.status==="done"?"doneMark":"skipMark"}">${done.status==="done"?"完了 ✓":"スキップ"}</span>`
+    ${done?`<span class="${done.status==="done"?"doneMark":"skipMark"}${done.member_id==="other"?" otherMark":""}">${done.member_id==="other"?"ほかの人がやった ✓":done.status==="done"?"完了 ✓":"スキップ"}</span>`
     :`<div class="acts">
         <button onclick="act('completeTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'おつかれさま！+${t.points}pt 🌸')">完了</button>
+        <button class="sub otherBtn" onclick="act('otherDoneTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:'other'},'ほかの人がやってくれたんだね🌿')">ほかの人がやった</button>
         <button class="sub" onclick="act('skipTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'スキップしたよ')">スキップ</button>
       </div>`}
   </div>`;
@@ -160,7 +163,8 @@ function recordShelf(){
         <div class="meta">${t.place?esc(t.place)+"・":""}${t.points}pt${slots.length>1?"／1つごと":""}${t.today_count?"・今日"+t.today_count+"回やったよ ✓":""}</div>
         ${t.steps&&t.steps.length?`<div class="steps">${t.steps.map(esc).join(" → ")}</div>`:""}
       </div>
-      <div class="acts">${slots.map(slot=>`<button onclick="act('completeTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'記録したよ！+${t.points}pt 🌸')">${slot?esc(slot):"やった！"}</button>`).join("")}</div>
+      <div class="acts">${slots.map(slot=>`<button onclick="act('completeTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'記録したよ！+${t.points}pt 🌸')">${slot?esc(slot):"やった！"}</button>`).join("")}
+        <button class="sub otherBtn" onclick="act('otherDoneTask',{task_id:'${t.id}',slot:'',member_id:'other'},'ほかの人がやってくれたんだね🌿')">ほかの人がやった</button></div>
     </div>`}).join("");
 }
 
@@ -191,7 +195,7 @@ function recordsCard(){
   ${S.recent_logs&&S.recent_logs.length?`<div class="card">
     ${S.recent_logs.slice(0,12).map(l=>`<div class="log"><span class="d">${fmtDate(l.date)}</span>
       <span>${esc(memberName(l.member_id))}・${esc(taskName(l.task_id))}${l.slot?"（"+esc(l.slot)+"）":""}</span>
-      <span class="p">${l.status==="done"?"+"+l.points+"pt":"スキップ"}</span></div>`).join("")}
+      <span class="p">${l.member_id==="other"?"ほかの人・0pt":l.status==="done"?"+"+l.points+"pt":"スキップ"}</span></div>`).join("")}
   </div>`:""}`;
 }
 
