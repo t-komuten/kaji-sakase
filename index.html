@@ -104,6 +104,16 @@ details.fold>summary .sub{font-size:12px;color:var(--muted);font-weight:400}
 details.fold>summary .chev{color:#d8b4b4;font-size:13px;margin-left:auto;transition:transform .2s}
 details.fold[open ]>summary .chev{transform:rotate(180deg)}
 .laterNote{text-align:center;color:var(--muted);font-size:12.5px;margin:2px 0 14px}
+.dayChips{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 12px}
+.dayChip{flex:1 1 auto;padding:8px 4px;font-size:13px;background:#fce4ec;color:#8a2f4f;box-shadow:none;border:1px solid #f9c5d5;font-weight:400;white-space:nowrap}
+.dayChip.on{background:linear-gradient(135deg,#f28bab,var(--pink));color:#fff;font-weight:700}
+.fixRow{display:flex;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px dashed var(--line)}
+.fixRow:last-of-type{border-bottom:0}
+.fixRow .nm{flex:1;min-width:0;font-size:15px}
+.fixRow .nm b{display:block}
+.fixRow select{width:auto;margin:0;padding:8px 10px;font-size:14px;border-radius:999px}
+.fixAdd{border-top:1px dashed var(--line);margin-top:12px;padding-top:6px}
+.fixAdd select{margin:5px 0 8px}
 .recFrame{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:16px 18px;margin:0 0 14px;box-shadow:0 6px 20px rgba(232,106,146,.08);font-weight:400}
 .recFrame .icon{flex:0 0 44px;height:44px;border-radius:14px;background:#fff1f4;display:flex;align-items:center;justify-content:center;font-size:22px}
 .recFrame .body{flex:1;min-width:0}
@@ -147,6 +157,7 @@ body.sheetOpen{overflow:hidden}
 <script>
 let S=null, tab="kaji", setSub="list", me=localStorage.getItem("member")||"", key=localStorage.getItem("familyKey")||"", editing=null;
 let recSheet=null; // null=閉じている / {view:"list"} / {view:"detail",taskId}
+let fixDate=null, fixAddTask="", fixAddSlot="", fixAddMember=""; // 記録を直す画面の選択状態
 const DIRT=["","✨","💨","🕸️"], DIRT_LABEL=["","きれい","ちょっと汚れてる","だいぶ汚れてる"];
 const CYCLE_LABEL={daily:"毎日",weekday:"曜日指定",interval:"日数周期",nth_weekday:"第○曜日",once:"単発",record:"やったら記録"};
 const CAT_ICON={"そうじ":"🧹","りょうり・かたづけ":"🍳","せんたく":"🧺","ゴミ出し":"🗑️","やさい切り":"🥕","買い物":"🛒","その他":"🌿"};
@@ -254,7 +265,9 @@ function act(a,extra,msg){
       if(msg)toast(msg);
     }catch(e){
       pendingOps=pendingOps.filter(p=>p!==op);
-      toast("通信できなかったみたい…");
+      toast(e&&e.message==="already recorded"?"その日はもう入ってるよ"
+        :e&&e.message==="date out of range"?"直せるのは6日前までだよ"
+        :"通信できなかったみたい…");
       try{ // サーバーの正しい状態を取り直す
         const j=await api("getState");
         S=j; saveCache(j); pendingOps.forEach(p=>p()); render();
@@ -465,9 +478,59 @@ function recordsCard(){
   </div>
   ${S.recent_logs&&S.recent_logs.length?`<div class="card">
     ${S.recent_logs.slice(0,12).map(l=>`<div class="log"><span class="d">${fmtDate(l.date)}</span>
-      <span>${esc(memberName(l.member_id))}・${esc(taskName(l.task_id))}${l.slot?"（"+esc(l.slot)+"）":""}</span>
+      <span>${esc(memberName(l.member_id))}・${esc(l.task_name||taskName(l.task_id))}${l.slot?"（"+esc(l.slot)+"）":""}</span>
       <span class="p">${l.member_id==="other"?"ほかの人・0pt":l.status==="done"?"+"+l.points+"pt":"スキップ"}</span></div>`).join("")}
   </div>`:""}</details>`;
+}
+
+function datePlus(base,days){
+  const p=base.split("-").map(Number), d=new Date(p[0],p[1]-1,p[2]+days);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function dayLabel(date){
+  if(date===S.today)return "今日";
+  if(date===datePlus(S.today,-1))return "昨日";
+  const dow=["日","月","火","水","木","金","土"][new Date(date+"T00:00:00").getDay()];
+  return `${fmtDate(date)}(${dow})`;
+}
+function memberOptions(selected){
+  return S.members.map(m=>`<option value="${m.id}" ${selected===m.id?"selected":""}>${esc(m.name)}</option>`).join("")
+    +`<option value="other" ${selected==="other"?"selected":""}>ほかの人</option>`;
+}
+function fixCard(){
+  const days=[0,1,2,3,4,5,6].map(n=>datePlus(S.today,-n));
+  if(!fixDate||!days.includes(fixDate))fixDate=days[1]; // まずは昨日を開く
+  const logs=(S.history_logs||[]).filter(l=>l.date===fixDate);
+  const addTasks=S.tasks.filter(t=>t.kind!=="shopping");
+  if(!fixAddTask||!addTasks.some(t=>t.id===fixAddTask))fixAddTask=addTasks.length?addTasks[0].id:"";
+  const at=addTasks.find(t=>t.id===fixAddTask);
+  const slots=at&&at.slots&&at.slots.length?at.slots:[""];
+  if(!slots.includes(fixAddSlot))fixAddSlot=slots[0];
+  if(!fixAddMember)fixAddMember=me;
+  return `<details class="fold"><summary>✏️ 記録を直す <span class="sub">入れ忘れ・間違いはここ</span><span class="chev">▾</span></summary>
+  <div class="card">
+    <div class="dayChips">${days.map(d=>
+      `<button class="dayChip ${d===fixDate?"on":""}" onclick="fixDate='${d}';render()">${dayLabel(d)}</button>`).join("")}</div>
+    ${logs.length?logs.map(l=>`<div class="fixRow">
+        <div class="nm"><b>${esc(l.task_name||taskName(l.task_id))}${l.slot?`<span class="slot">${esc(l.slot)}</span>`:""}</b>
+        <span class="muted">${l.status==="done"?(l.member_id==="other"?"ほかの人・0pt":"+"+l.points+"pt"):"スキップ"}</span></div>
+        <select aria-label="やった人" onchange="act('updateLogMember',{log_id:'${l.id}',member_id:this.value},'直したよ🌸')">${memberOptions(l.member_id)}</select>
+        <button class="sub" onclick="if(confirm('${dayLabel(l.date)}の「${esc(l.task_name||taskName(l.task_id))}」の記録を消しますか？'))act('deleteLog',{log_id:'${l.id}'},'消したよ')">消す</button>
+      </div>`).join("")
+      :`<p class="muted" style="text-align:center;margin:8px">${dayLabel(fixDate)}の記録はまだないよ</p>`}
+    <div class="fixAdd">
+      <label class="f">${dayLabel(fixDate)}にやったのに入れ忘れた家事</label>
+      <select onchange="fixAddTask=this.value;fixAddSlot='';render()">
+        ${addTasks.map(t=>`<option value="${t.id}" ${t.id===fixAddTask?"selected":""}>${esc(t.name)}（${t.points}pt）</option>`).join("")}
+      </select>
+      ${slots.length>1||slots[0]?`<select onchange="fixAddSlot=this.value">
+        ${slots.map(s=>`<option value="${esc(s)}" ${s===fixAddSlot?"selected":""}>${esc(s)||"時間帯なし"}</option>`).join("")}
+      </select>`:""}
+      <select onchange="fixAddMember=this.value">${memberOptions(fixAddMember)}</select>
+      <button style="width:100%" onclick="act('addLog',{task_id:fixAddTask,date:fixDate,slot:fixAddSlot,member_id:fixAddMember},'入れたよ🌸')">${dayLabel(fixDate)}の記録に入れる</button>
+      <p class="muted" style="margin:8px 2px 0">直せるのは今日から6日前まで。ポイントは自動で計算し直されるよ。</p>
+    </div>
+  </div></details>`;
 }
 
 function render(){
@@ -498,6 +561,7 @@ function render(){
       ${taskCards()}
       ${recordShelf()}
       ${recordsCard()}
+      ${fixCard()}
       ${prevFlowerCard()}
       <details class="fold"><summary>明日以降 <span class="sub">${later.length}件</span><span class="chev">▾</span></summary>
       <div class="card">${later.length?later.map(t=>`<div class="later">
