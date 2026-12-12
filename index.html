@@ -38,7 +38,7 @@ button:disabled{opacity:.45;box-shadow:none}
 .skipMark{color:var(--muted);font-size:13px;white-space:nowrap}
 .empty{text-align:center;padding:26px 18px;color:var(--muted)}
 .empty .big{font-size:40px;display:block;margin-bottom:8px}
-.flowerCard{text-align:center;padding:24px 18px 20px;background:linear-gradient(180deg,#ffffff,#fff5f7)}
+.flowerCard{text-align:center;padding:24px 18px 20px;margin-top:14px;background:linear-gradient(180deg,#ffffff,#fff5f7)}
 .flowerName{white-space:nowrap;font-weight:700;font-size:19px}
 .flowerSub{color:var(--muted);font-size:12.5px;margin-top:2px}
 .flower{font-size:104px;line-height:1.25;margin:6px 0 2px;filter:drop-shadow(0 8px 14px rgba(232,106,146,.25))}
@@ -80,6 +80,27 @@ label.f{font-size:12.5px;color:var(--muted);display:block;margin-top:4px}
 .seg{display:flex;background:#fce4ec;border:1px solid var(--pink2);border-radius:999px;padding:4px;margin:16px 0 4px;gap:4px}
 .seg button{flex:1;background:none;color:#b07a8d;box-shadow:none;padding:9px 4px;font-size:13.5px;font-weight:400;border-radius:999px}
 .seg button.on{background:#fff;color:var(--pink);font-weight:700;box-shadow:0 2px 8px rgba(232,106,146,.18)}
+.taskList{padding:6px 16px}
+details.taskRow{border-bottom:1px dashed var(--line)}
+details.taskRow:last-child{border-bottom:0}
+details.taskRow>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 2px}
+details.taskRow>summary::-webkit-details-marker{display:none}
+.taskRow .icon{flex:0 0 38px;height:38px;border-radius:12px;background:#fff1f4;display:flex;align-items:center;justify-content:center;font-size:19px}
+.taskRow.dirt2 .icon{background:#f7ead2}
+.taskRow.dirt3 .icon{background:#e9dcc8;filter:saturate(.6)}
+.taskRow .body{flex:1;min-width:0}
+.taskRow .name{font-weight:700;font-size:15px}
+.taskRow .meta{margin-top:1px}
+.taskRow .chev{color:#d8b4b4;font-size:13px;flex:0 0 auto;transition:transform .2s}
+details.taskRow[open ] .chev{transform:rotate(180deg)}
+.taskRow .detail{padding:2px 2px 14px 48px}
+.taskRow .acts{flex-direction:row;flex-wrap:wrap;margin-top:10px}
+details.fold>summary{list-style:none;cursor:pointer;font-size:17px;font-weight:700;margin:22px 4px 10px;display:flex;align-items:center;gap:8px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .sub{font-size:12px;color:var(--muted);font-weight:400}
+details.fold>summary .chev{color:#d8b4b4;font-size:13px;margin-left:auto;transition:transform .2s}
+details.fold[open ]>summary .chev{transform:rotate(180deg)}
+.laterNote{text-align:center;color:var(--muted);font-size:12.5px;margin:2px 0 14px}
 .tripBanner{background:linear-gradient(135deg,#fff1f4,#fce4ec);text-align:center}
 .tripBanner .big{font-size:20px;font-weight:700;color:var(--pink)}
 #toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(16px);background:#5a3d3d;color:#fff;padding:11px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:20;white-space:nowrap}
@@ -120,52 +141,88 @@ function flowerEmoji(stage){return ["🌱","🌱","🌿","🌷","🌸","🌺"][s
 function memberName(id){return id==="other"?"ほか":(S.members.find(m=>m.id===id)?.name||"")}
 function taskName(id){return S.tasks.find(t=>t.id===id)?.name||"家事"}
 function fmtDate(s){const p=String(s).slice(0,10).split("-");return p.length===3?`${+p[1]}/${+p[2]}`:esc(s)}
+const SLOT_START={"朝":0,"昼":11,"夕方":15,"夜":17};
+function currentHourJST(){
+  try{const p=new Intl.DateTimeFormat("ja-JP",{hour:"numeric",hourCycle:"h23",timeZone:"Asia/Tokyo"}).formatToParts(new Date()).find(x=>x.type==="hour");return Number(p.value)%24}
+  catch(e){return new Date().getHours()}
+}
+function slotVisible(t,slot,hour){
+  if(!slot) return true;
+  if(String(t.next_due).slice(0,10)<S.today) return true; // 期限切れは時間帯に関係なく出す
+  if((t.done_slots||[]).some(d=>d.slot===slot)) return true; // 済んだ分は見えるように
+  const start=SLOT_START[slot];
+  return start===undefined||hour>=start;
+}
+function visibleSlots(t,hour){
+  const slots=(t.slots&&t.slots.length)?t.slots:[""];
+  return slots.filter(slot=>slotVisible(t,slot,hour));
+}
+function hiddenSlotCount(list,hour){
+  return list.reduce((n,t)=>n+((t.slots&&t.slots.length)?t.slots.filter(slot=>!slotVisible(t,slot,hour)).length:0),0);
+}
 
 function oneCard(t,slot){
   const done=(t.done_slots||[]).find(d=>d.slot===slot);
   const isClean=t.category==="そうじ";
-  return `<div class="card task ${isClean?"dirt"+(t.dirt_stage||1):""}">
-    <div class="icon">${isClean?DIRT[t.dirt_stage||1]:(CAT_ICON[t.category]||"🌿")}</div>
-    <div class="body">
-      <div class="name">${esc(t.name)}${slot?`<span class="slot">${esc(slot)}</span>`:""}</div>
-      <div class="meta">${t.place?esc(t.place)+"・":""}${t.points}pt${isClean?"・"+DIRT_LABEL[t.dirt_stage||1]:""}${isClean&&t.overdue_days?"・"+t.overdue_days+"日まってます":""}</div>
+  return `<details class="taskRow ${isClean?"dirt"+(t.dirt_stage||1):""}">
+    <summary>
+      <div class="icon">${isClean?DIRT[t.dirt_stage||1]:(CAT_ICON[t.category]||"🌿")}</div>
+      <div class="body">
+        <div class="name">${esc(t.name)}${slot?`<span class="slot">${esc(slot)}</span>`:""}</div>
+        <div class="meta">${t.place?esc(t.place)+"・":""}${t.points}pt${isClean?"・"+DIRT_LABEL[t.dirt_stage||1]:""}${isClean&&t.overdue_days?"・"+t.overdue_days+"日まってます":""}</div>
+      </div>
+      ${done?`<span class="${done.status==="done"?"doneMark":"skipMark"}">${done.member_id==="other"?"ほかの人 ✓":done.status==="done"?"完了 ✓":"スキップ"}</span>`:""}
+      <span class="chev">▾</span>
+    </summary>
+    <div class="detail">
       ${t.steps&&t.steps.length?`<div class="steps">${t.steps.map(esc).join(" → ")}</div>`:""}
       ${t.tools?`<div class="steps">🧺 ${esc(t.tools)}</div>`:""}
+      ${done?`<div class="meta">${done.member_id==="other"?"ほかの人がやった ✓":done.status==="done"?"完了 ✓":"スキップ"}</div>`
+      :`<div class="acts">
+          <button onclick="act('completeTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'おつかれさま！+${t.points}pt 🌸')">完了</button>
+          <button class="sub otherBtn" onclick="act('otherDoneTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:'other'},'ほかの人がやってくれたんだね🌿')">ほかの人がやった</button>
+          <button class="sub" onclick="act('skipTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'スキップしたよ')">スキップ</button>
+        </div>`}
     </div>
-    ${done?`<span class="${done.status==="done"?"doneMark":"skipMark"}${done.member_id==="other"?" otherMark":""}">${done.member_id==="other"?"ほかの人がやった ✓":done.status==="done"?"完了 ✓":"スキップ"}</span>`
-    :`<div class="acts">
-        <button onclick="act('completeTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'おつかれさま！+${t.points}pt 🌸')">完了</button>
-        <button class="sub otherBtn" onclick="act('otherDoneTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:'other'},'ほかの人がやってくれたんだね🌿')">ほかの人がやった</button>
-        <button class="sub" onclick="act('skipTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'スキップしたよ')">スキップ</button>
-      </div>`}
-  </div>`;
+  </details>`;
 }
-function cardsOf(list){return list.flatMap(t=>((t.slots&&t.slots.length)?t.slots:[""]).map(slot=>oneCard(t,slot))).join("")}
+function cardsOf(list,hour){return `<div class="card taskList">`+list.flatMap(t=>visibleSlots(t,hour).map(slot=>oneCard(t,slot))).join("")+`</div>`}
 function taskCards(){
   const today=S.tasks.filter(t=>t.cycle_type!=="record"&&String(t.next_due).slice(0,10)<=S.today);
   if(!today.length) return '<div class="card empty"><span class="big">🎉</span>今日の家事は全部終わり！<br>おつかれさま🌸</div>';
-  const clean=today.filter(t=>t.category==="そうじ");
-  const rest=today.filter(t=>t.category!=="そうじ");
+  const hour=currentHourJST();
+  const shown=today.filter(t=>visibleSlots(t,hour).length);
+  const hidden=hiddenSlotCount(today,hour);
+  const note=hidden?`<div class="laterNote">あと${hidden}件は時間になったら出るよ🌱</div>`:"";
+  if(!shown.length) return '<div class="card empty"><span class="big">🌱</span>今の時間帯の家事はないよ</div>'+note;
+  const clean=shown.filter(t=>t.category==="そうじ");
+  const rest=shown.filter(t=>t.category!=="そうじ");
   let out="";
-  if(clean.length) out+='<h2>🧹 そうじ</h2>'+cardsOf(clean);
-  if(rest.length) out+=(clean.length?'<h2>その他家事</h2>':"")+cardsOf(rest);
-  return out;
+  if(clean.length) out+='<h2>🧹 そうじ</h2>'+cardsOf(clean,hour);
+  if(rest.length) out+=(clean.length?'<h2>その他家事</h2>':"")+cardsOf(rest,hour);
+  return out+note;
 }
 function recordShelf(){
   const rec=S.tasks.filter(t=>t.cycle_type==="record");
   if(!rec.length) return "";
-  return `<h2>やったら記録 <span class="sub">やった時にタップしてね</span></h2>`+rec.map(t=>{
+  return `<h2>やったら記録 <span class="sub">やった時にタップしてね</span></h2><div class="card taskList">`+rec.map(t=>{
     const slots=(t.slots&&t.slots.length)?t.slots:[""];
-    return `<div class="card task">
-      <div class="icon">${CAT_ICON[t.category]||"🌿"}</div>
-      <div class="body">
-        <div class="name">${esc(t.name)}</div>
-        <div class="meta">${t.place?esc(t.place)+"・":""}${t.points}pt${slots.length>1?"／1つごと":""}${t.today_count?"・今日"+t.today_count+"回やったよ ✓":""}</div>
+    return `<details class="taskRow">
+      <summary>
+        <div class="icon">${CAT_ICON[t.category]||"🌿"}</div>
+        <div class="body">
+          <div class="name">${esc(t.name)}</div>
+          <div class="meta">${t.place?esc(t.place)+"・":""}${t.points}pt${slots.length>1?"／1つごと":""}${t.today_count?"・今日"+t.today_count+"回やったよ ✓":""}</div>
+        </div>
+        ${t.today_count?`<span class="doneMark">今日${t.today_count}回 ✓</span>`:""}
+        <span class="chev">▾</span>
+      </summary>
+      <div class="detail">
         ${t.steps&&t.steps.length?`<div class="steps">${t.steps.map(esc).join(" → ")}</div>`:""}
+        <div class="acts">${slots.map(slot=>`<button onclick="act('completeTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'記録したよ！+${t.points}pt 🌸')">${slot?esc(slot):"やった！"}</button>`).join("")}
+          <button class="sub otherBtn" onclick="act('otherDoneTask',{task_id:'${t.id}',slot:'',member_id:'other'},'ほかの人がやってくれたんだね🌿')">ほかの人がやった</button></div>
       </div>
-      <div class="acts">${slots.map(slot=>`<button onclick="act('completeTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'記録したよ！+${t.points}pt 🌸')">${slot?esc(slot):"やった！"}</button>`).join("")}
-        <button class="sub otherBtn" onclick="act('otherDoneTask',{task_id:'${t.id}',slot:'',member_id:'other'},'ほかの人がやってくれたんだね🌿')">ほかの人がやった</button></div>
-    </div>`}).join("");
+    </details>`}).join("")+`</div>`;
 }
 
 function flowerCard(){
@@ -177,16 +234,19 @@ function flowerCard(){
     <div class="flower">${flowerEmoji(f.stage)}</div>${f.blooms?`<div style="font-size:28px">${"🌺".repeat(Math.min(f.blooms,12))}</div><div class="flowerSub">今月 ${f.blooms}輪 咲いたよ</div>`:""}
     <div class="bar"><i style="width:${pct}%"></i></div>
     <div class="pts"><b>${f.points}</b> / ${f.full}pt${"　あと"+(f.full-rem)+"ptで次の花"}</div>
-  </div>
-  ${S.prev_flower?`<div class="card prev">先月（${esc(S.prev_flower.name)}）の花<br>
+  </div>`;
+}
+function prevFlowerCard(){
+  if(!S.prev_flower) return "";
+  return `<div class="card prev">先月（${esc(S.prev_flower.name)}）の花<br>
     <span style="font-size:44px">${flowerEmoji(S.prev_flower.stage)}</span><br>
-    ${S.prev_flower.blooms?S.prev_flower.blooms+"輪 咲きました！🌺":"蕾のままでした（"+S.prev_flower.points+"pt）"}</div>`:""}`;
+    ${S.prev_flower.blooms?S.prev_flower.blooms+"輪 咲きました！🌺":"蕾のままでした（"+S.prev_flower.points+"pt）"}</div>`;
 }
 
 function recordsCard(){
   const ranked=[...S.members].sort((a,b)=>b.month_points-a.month_points);
   const medals=["🥇","🥈","🥉","🌸"];
-  return `<h2>記録 <span class="sub">家族のポイント</span></h2>
+  return `<details class="fold"><summary>記録 <span class="sub">家族のポイント</span><span class="chev">▾</span></summary>
   <div class="card">
     ${ranked.map((m,i)=>`<div class="rank"><span class="medal">${medals[i]||"🌸"}</span>
       <span class="nm">${esc(m.name)}</span>
@@ -196,7 +256,7 @@ function recordsCard(){
     ${S.recent_logs.slice(0,12).map(l=>`<div class="log"><span class="d">${fmtDate(l.date)}</span>
       <span>${esc(memberName(l.member_id))}・${esc(taskName(l.task_id))}${l.slot?"（"+esc(l.slot)+"）":""}</span>
       <span class="p">${l.member_id==="other"?"ほかの人・0pt":l.status==="done"?"+"+l.points+"pt":"スキップ"}</span></div>`).join("")}
-  </div>`:""}`;
+  </div>`:""}</details>`;
 }
 
 function render(){
@@ -221,16 +281,17 @@ function render(){
     const later=S.tasks.filter(t=>t.cycle_type!=="record"&&String(t.next_due).slice(0,10)>S.today)
       .sort((a,b)=>String(a.next_due).localeCompare(String(b.next_due)));
     app.innerHTML=`
+      ${flowerCard()}
       <h2>今日の家事 <span class="sub">${fmtDate(S.today)}</span></h2>
       ${taskCards()}
       ${recordShelf()}
-      ${flowerCard()}
       ${recordsCard()}
-      <h2>明日以降</h2>
+      ${prevFlowerCard()}
+      <details class="fold"><summary>明日以降 <span class="sub">${later.length}件</span><span class="chev">▾</span></summary>
       <div class="card">${later.length?later.map(t=>`<div class="later">
         <span class="date">${fmtDate(t.next_due)}</span><span>${esc(t.name)}${t.slots&&t.slots.length?`<span class="slot">${t.slots.map(esc).join("・")}</span>`:""}</span>
         <span class="muted" style="margin-left:auto">${t.points}pt</span></div>`).join("")
-        :'<p class="muted" style="text-align:center;margin:6px">予定なし🌿</p>'}</div>`;
+        :'<p class="muted" style="text-align:center;margin:6px">予定なし🌿</p>'}</div></details>`;
   }
 
   if(tab==="shop"){
@@ -316,6 +377,8 @@ function saveTask(){
   if(editing){act("updateTask",{task_id:editing,patch:data},"保存したよ");editing=null}
   else act("addTask",data,"家事を追加したよ🌸");
 }
+let lastHour=currentHourJST();
+setInterval(()=>{const h=currentHourJST();if(h!==lastHour){lastHour=h;if(S&&me&&tab==="kaji")render()}},60000);
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 api("getState").catch(()=>{document.getElementById("app").innerHTML='<div class="card empty"><span class="big">🌧️</span>読み込めなかったみたい。<br>少し待って再読み込みしてね。</div>'});
 </script></body></html>
