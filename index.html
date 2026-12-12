@@ -138,18 +138,18 @@ function taskCards(){
 }
 
 function flowerCard(){
-  const f=S.flower, pct=Math.min(100,Math.round(f.points/f.full*100));
+  const f=S.flower, rem=f.points%f.full, pct=Math.min(100,Math.round(rem/f.full*100));
   const stageLabel=["","芽が出たよ","ふくらむ蕾","つぼみが開いてきた","もうすぐ満開","満開！"][f.stage]||"";
   return `<div class="card flowerCard">
     <div class="flowerName">${esc(f.name)}</div>
     <div class="flowerSub">今月の花・${stageLabel}（段階${f.stage}/5）</div>
-    <div class="flower">${flowerEmoji(f.stage)}</div>
+    <div class="flower">${flowerEmoji(f.stage)}</div>${f.blooms?`<div style="font-size:28px">${"🌺".repeat(Math.min(f.blooms,12))}</div><div class="flowerSub">今月 ${f.blooms}輪 咲いたよ</div>`:""}
     <div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="pts"><b>${f.points}</b> / ${f.full}pt${f.points>=f.full?"　満開おめでとう🎉":"　あと"+(f.full-f.points)+"ptで満開"}</div>
+    <div class="pts"><b>${f.points}</b> / ${f.full}pt${"　あと"+(f.full-rem)+"ptで次の花"}</div>
   </div>
   ${S.prev_flower?`<div class="card prev">先月（${esc(S.prev_flower.name)}）の花<br>
     <span style="font-size:44px">${flowerEmoji(S.prev_flower.stage)}</span><br>
-    ${S.prev_flower.bloomed?"満開に咲きました！🌺":"蕾のままでした（"+S.prev_flower.points+"pt）"}</div>`:""}`;
+    ${S.prev_flower.blooms?S.prev_flower.blooms+"輪 咲きました！🌺":"蕾のままでした（"+S.prev_flower.points+"pt）"}</div>`:""}`;
 }
 
 function recordsCard(){
