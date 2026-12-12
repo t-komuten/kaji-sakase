@@ -104,6 +104,7 @@ details.fold>summary .sub{font-size:12px;color:var(--muted);font-weight:400}
 details.fold>summary .chev{color:#d8b4b4;font-size:13px;margin-left:auto;transition:transform .2s}
 details.fold[open ]>summary .chev{transform:rotate(180deg)}
 .laterNote{text-align:center;color:var(--muted);font-size:12.5px;margin:2px 0 14px}
+.slotActs{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:9px}
 .tripBanner{background:linear-gradient(135deg,#fff1f4,#fce4ec);text-align:center}
 .tripBanner .big{font-size:20px;font-weight:700;color:var(--pink)}
 #toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(16px);background:#5a3d3d;color:#fff;padding:11px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:20;white-space:nowrap}
@@ -166,6 +167,10 @@ function makeOptimistic(a,extra){
     return ()=>{
       const t=S.tasks.find(x=>x.id===taskId); if(!t)return;
       if(t.cycle_type==="record"){
+        t.done_slots=t.done_slots||[];
+        // 済んだスロット（スロットなしの記録は全体）は棚から消す。二重反映も防ぐ
+        if(t.done_slots.some(d=>d.slot===slot||!d.slot))return;
+        t.done_slots.push({slot,status:a==="skipTask"?"skip":"done",member_id:a==="otherDoneTask"?"other":memberId,points:a==="completeTask"?t.points:0});
         if(a!=="skipTask")t.today_count=(t.today_count||0)+1;
       }else{
         t.done_slots=t.done_slots||[];
@@ -201,7 +206,7 @@ function act(a,extra,msg){
   // 同じスロットの二重押し防止（楽観的更新で済み表示になっていたら送らない）
   if(S&&(a==="completeTask"||a==="skipTask"||a==="otherDoneTask")){
     const t=S.tasks.find(x=>x.id===extra.task_id);
-    if(t&&t.cycle_type!=="record"&&(t.done_slots||[]).some(d=>d.slot===(extra.slot||"")))return;
+    if(t&&(t.done_slots||[]).some(d=>d.slot===(extra.slot||"")||!d.slot))return;
   }
   // 押したボタンの即時フィードバック（楽観的更新がない操作用。ある操作は再描画で置き換わる）
   const el=(typeof event!=="undefined"&&event&&event.currentTarget&&event.currentTarget.tagName)?event.currentTarget:null;
@@ -298,16 +303,25 @@ function taskCards(){
   if(rest.length) out+=(clean.length?'<h2>その他家事</h2>':"")+cardsOf(rest,hour);
   return out+note;
 }
+function recordRemainingSlots(t){
+  const slots=(t.slots&&t.slots.length)?t.slots:[""];
+  const done=t.done_slots||[];
+  if(done.some(d=>!d.slot)) return []; // スロットなしで済んだ記録は項目ごと今日は終わり
+  return slots.filter(slot=>!done.some(d=>d.slot===slot));
+}
 function recordShelf(){
   const rec=S.tasks.filter(t=>t.cycle_type==="record");
   if(!rec.length) return "";
-  return `<h2>やったら記録 <span class="sub">やった時にタップしてね</span></h2><div class="card taskList">`+rec.map(t=>{
+  // 今日やった分（完了／ほかの人／スキップ）は棚から消し、残りのスロットだけ出す
+  const visible=rec.map(t=>({t,rem:recordRemainingSlots(t)})).filter(x=>x.rem.length);
+  if(!visible.length) return `<h2>やったら記録</h2><div class="laterNote">今日の記録は全部終わり🌸</div>`;
+  return `<h2>やったら記録 <span class="sub">やった時にタップしてね</span></h2><div class="card taskList">`+visible.map(({t,rem})=>{
     const slots=(t.slots&&t.slots.length)?t.slots:[""];
     return `<details class="taskRow">
       <summary>
         <div class="icon">${CAT_ICON[t.category]||"🌿"}</div>
         <div class="body">
-          <div class="name">${esc(t.name)}</div>
+          <div class="name">${esc(t.name)}${slots.length>1?rem.map(slot=>`<span class="slot">${esc(slot)}</span>`).join(""):""}</div>
           <div class="meta">${t.place?esc(t.place)+"・":""}${t.points}pt${slots.length>1?"／1つごと":""}${t.today_count?"・今日"+t.today_count+"回やったよ ✓":""}</div>
         </div>
         ${t.today_count?`<span class="doneMark">今日${t.today_count}回 ✓</span>`:""}
@@ -315,8 +329,11 @@ function recordShelf(){
       </summary>
       <div class="detail">
         ${t.steps&&t.steps.length?`<div class="steps">${t.steps.map(esc).join(" → ")}</div>`:""}
-        <div class="acts">${slots.map(slot=>`<button onclick="act('completeTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'記録したよ！+${t.points}pt 🌸')">${slot?esc(slot):"やった！"}</button>`).join("")}
-          <button class="sub otherBtn" onclick="act('otherDoneTask',{task_id:'${t.id}',slot:'',member_id:'other'},'ほかの人がやってくれたんだね🌿')">ほかの人がやった</button></div>
+        ${rem.map(slot=>`<div class="slotActs">
+          <button onclick="act('completeTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'記録したよ！+${t.points}pt 🌸')">${slot?esc(slot)+" やった":"やった！"}</button>
+          <button class="sub otherBtn" onclick="act('otherDoneTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:'other'},'ほかの人がやってくれたんだね🌿')">ほかの人がやった</button>
+          <button class="sub" onclick="act('skipTask',{task_id:'${t.id}',slot:'${esc(slot)}',member_id:me},'スキップしたよ')">スキップ</button>
+        </div>`).join("")}
       </div>
     </details>`}).join("")+`</div>`;
 }
