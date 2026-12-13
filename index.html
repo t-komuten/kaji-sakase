@@ -331,20 +331,38 @@ function oneCard(t,slot){
     </div>
   </details>`;
 }
-function cardsOf(list,hour){return `<div class="card taskList">`+list.flatMap(t=>visibleSlots(t,hour).map(slot=>oneCard(t,slot))).join("")+`</div>`}
+function cardsOfEntries(entries){return `<div class="card taskList">`+entries.map(({t,slot})=>oneCard(t,slot)).join("")+`</div>`}
+// 毎日の生活系（洗濯・料理まわりの片付けで時間帯があるもの）は、
+// record型のまま（未実施でも翌日にリセットされ、期限切れ表示で圧にならない）、
+// 時間帯になったらメインの「今日の家事」に出す。
+// 買い物同行/代行（時間帯なし）・やさい切り・お散歩などの不定期なものは対象外。
+const DAILY_LIFE_CATS=["せんたく","りょうり・かたづけ"];
+function isDailyLife(t){
+  return t.cycle_type==="record"&&DAILY_LIFE_CATS.includes(t.category)
+    &&(t.slots||[]).some(slot=>SLOT_START[slot]!==undefined);
+}
+function dailyLifeEntries(){
+  return S.tasks.filter(isDailyLife)
+    .flatMap(t=>recordRemainingSlots(t).map(slot=>({t,slot})));
+}
 function taskCards(){
-  const today=S.tasks.filter(t=>t.cycle_type!=="record"&&String(t.next_due).slice(0,10)<=S.today);
-  if(!today.length) return '<div class="card empty"><span class="big">🎉</span>今日の家事は全部終わり！<br>おつかれさま🌸</div>';
   const hour=currentHourJST();
-  const shown=today.filter(t=>visibleSlots(t,hour).length);
-  const hidden=hiddenSlotCount(today,hour);
+  const due=S.tasks.filter(t=>t.cycle_type!=="record"&&String(t.next_due).slice(0,10)<=S.today);
+  const dueEntries=due.flatMap(t=>visibleSlots(t,hour).map(slot=>({t,slot})));
+  const daily=dailyLifeEntries();
+  const dailyShown=daily.filter(({slot})=>SLOT_START[slot]===undefined||hour>=SLOT_START[slot]);
+  const hidden=hiddenSlotCount(due,hour)+(daily.length-dailyShown.length);
   const note=hidden?`<div class="laterNote">あと${hidden}件は時間になったら出るよ🌱</div>`:"";
-  if(!shown.length) return '<div class="card empty"><span class="big">🌱</span>今の時間帯の家事はないよ</div>'+note;
-  const clean=shown.filter(t=>t.category==="そうじ");
-  const rest=shown.filter(t=>t.category!=="そうじ");
+  if(!dueEntries.length&&!dailyShown.length){
+    if(hidden) return '<div class="card empty"><span class="big">🌱</span>今の時間帯の家事はないよ</div>'+note;
+    return '<div class="card empty"><span class="big">🎉</span>今日の家事は全部終わり！<br>おつかれさま🌸</div>';
+  }
+  const clean=dueEntries.filter(({t})=>t.category==="そうじ");
+  const rest=[...dueEntries.filter(({t})=>t.category!=="そうじ"),...dailyShown]
+    .sort((a,b)=>(SLOT_START[a.slot]??0)-(SLOT_START[b.slot]??0));
   let out="";
-  if(clean.length) out+='<h2>🧹 そうじ</h2>'+cardsOf(clean,hour);
-  if(rest.length) out+=(clean.length?'<h2>その他家事</h2>':"")+cardsOf(rest,hour);
+  if(clean.length) out+='<h2>🧹 そうじ</h2>'+cardsOfEntries(clean);
+  if(rest.length) out+=(clean.length?'<h2>その他家事</h2>':"")+cardsOfEntries(rest);
   return out+note;
 }
 function recordRemainingSlots(t){
@@ -354,12 +372,13 @@ function recordRemainingSlots(t){
   return slots.filter(slot=>!done.some(d=>d.slot===slot));
 }
 function recordVisible(){
-  // 今日やった分（完了／ほかの人／スキップ）は出さず、残りのスロットだけ
-  return S.tasks.filter(t=>t.cycle_type==="record")
+  // 今日やった分（完了／ほかの人／スキップ）は出さず、残りのスロットだけ。
+  // 毎日の生活系はメインの「今日の家事」に出るので、こちらには出さない
+  return S.tasks.filter(t=>t.cycle_type==="record"&&!isDailyLife(t))
     .map(t=>({t,rem:recordRemainingSlots(t)})).filter(x=>x.rem.length);
 }
 function recordShelf(){
-  const rec=S.tasks.filter(t=>t.cycle_type==="record");
+  const rec=S.tasks.filter(t=>t.cycle_type==="record"&&!isDailyLife(t));
   if(!rec.length) return "";
   const visible=recordVisible();
   if(!visible.length) return `<h2>やったら記録</h2>
@@ -610,7 +629,7 @@ function render(){
       <h2>家事一覧 <span class="sub">登録・編集</span></h2>
       <div class="card">
         ${S.tasks.map(t=>`<div class="setItem"><div class="nm"><b>${esc(t.name)}</b>
-          <span class="muted">${esc(t.category||"")}${t.place?"・"+esc(t.place):""}・${CYCLE_LABEL[t.cycle_type]||esc(t.cycle_type)}${t.cycle_value?"（"+esc(t.cycle_value)+"）":""}${t.slots&&t.slots.length?"・"+t.slots.map(esc).join("・"):""}・${t.points}pt${t.cycle_type==="record"?"":"・次回"+fmtDate(t.next_due)}</span></div>
+          <span class="muted">${esc(t.category||"")}${t.place?"・"+esc(t.place):""}・${isDailyLife(t)?"毎日（時間帯で表示）":CYCLE_LABEL[t.cycle_type]||esc(t.cycle_type)}${t.cycle_value?"（"+esc(t.cycle_value)+"）":""}${t.slots&&t.slots.length?"・"+t.slots.map(esc).join("・"):""}・${t.points}pt${t.cycle_type==="record"?"":"・次回"+fmtDate(t.next_due)}</span></div>
           <button class="sub" onclick="editing='${t.id}';setSub='form';render();window.scrollTo(0,0)">編集</button>
           <button class="sub" onclick="if(confirm('「${esc(t.name)}」を外しますか？'))act('archiveTask',{task_id:'${t.id}'},'外したよ')">外す</button></div>`).join("")}
       </div>`:"")+(setSub==="form"?`
